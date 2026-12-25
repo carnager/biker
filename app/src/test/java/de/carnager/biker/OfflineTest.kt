@@ -5,7 +5,7 @@ import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
 
-class OfflineTest {
+class OfflineTest : GermanTest() {
     @Test fun catalogSharesDownloadsAcrossTowns() {
         val berlin=Position(13.41053,52.52437)
         val same=Position(13.411,52.525)

@@ -30,17 +30,17 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 @Composable
-fun AddressField(title: String, value: String?, color: Color, saved: Boolean, edit: () -> Unit, onClick: () -> Unit) {
+fun AddressField(field: Field, value: String?, color: Color, saved: Boolean, edit: () -> Unit, onClick: () -> Unit) {
     Surface(onClick = onClick, color = bikerColors.surfaceContainer, shape = RoundedCornerShape(0.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Glyph(if(title=="Start") Symbol.Start else Symbol.Pin,21.dp,color)
+            Glyph(if(field==Field.START) Symbol.Start else Symbol.Pin,21.dp,color)
             Spacer(Modifier.width(12.dp))
-            Text(value ?: if(title=="Start") "Start wählen" else "Ziel eingeben", Modifier.weight(1f), maxLines = 1,
+            Text(value?.let(::shownName) ?: if(field==Field.START) str(R.string.choose_start) else str(R.string.enter_destination), Modifier.weight(1f), maxLines = 1,
                 overflow = TextOverflow.Ellipsis, color = if(value==null) bikerColors.onSurfaceVariant else bikerColors.onSurface)
             if (value != null) {
                 IconButton(onClick = edit, modifier = Modifier.semantics {
-                    contentDescription = if (saved) "Lesezeichen bearbeiten" else "$title als Lesezeichen speichern"
+                    contentDescription = if (saved) str(R.string.edit_bookmark) else if(field==Field.START) str(R.string.bookmark_start) else str(R.string.bookmark_destination)
                 }) { Glyph(Symbol.Bookmark,20.dp,accent,saved) }
             }
         }
@@ -48,7 +48,7 @@ fun AddressField(title: String, value: String?, color: Color, saved: Boolean, ed
 }
 
 @Composable
-fun AddressSearch(title: String, initial: String, index: Lazy<Addresses>, towns: Towns?, favorites: List<Place>, library: Library, slot: Shortcut?, near: Position?, preview: ((Place)->Unit)?, extend: ()->Unit, dismiss: () -> Unit, choose: (Place) -> Unit) {
+fun AddressSearch(field: Field, initial: String, index: Lazy<Addresses>, towns: Towns?, favorites: List<Place>, library: Library, near: Position?, preview: ((Place)->Unit)?, extend: ()->Unit, dismiss: () -> Unit, choose: (Place) -> Unit) {
     var input by rememberSaveable { mutableStateOf(initial) }
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var results by remember { mutableStateOf<List<Address>?>(null) }
@@ -67,11 +67,12 @@ fun AddressSearch(title: String, initial: String, index: Lazy<Addresses>, towns:
         failed = found.isFailure
         results = found.getOrNull()
     }
-    Page("$title wählen",dismiss) {
+    val slot=field.slot
+    Page(field.title,dismiss) {
         val focus = remember { FocusRequester() }
         val keyboard = LocalSoftwareKeyboardController.current
         LaunchedEffect(Unit) { focus.requestFocus() }
-        SearchField(input,{ input = it; results = null; failed = false },"Ort, Adresse oder POI",
+        SearchField(input,{ input = it; results = null; failed = false },str(R.string.search_hint),
             Modifier.padding(horizontal=20.dp).focusRequester(focus)) { input=""; results=null; failed=false; focus.requestFocus() }
         Spacer(Modifier.height(4.dp))
         PoiFilters(category) {
@@ -81,7 +82,7 @@ fun AddressSearch(title: String, initial: String, index: Lazy<Addresses>, towns:
         val pinned = if (slot == null) library.shortcuts.map { (key, value) ->
             key to Place(value.position, key.title)
         } else emptyList()
-        fun fits(name:String) = category==null && name.contains(input.trim(), ignoreCase = true)
+        fun fits(name:String) = category==null && shownName(name).contains(input.trim(), ignoreCase = true)
         val quick = pinned.filter { fits(it.second.name) }
         val matching = favorites.filter { fits(it.name) }
         val recent = library.history.filter { item ->
@@ -89,38 +90,38 @@ fun AddressSearch(title: String, initial: String, index: Lazy<Addresses>, towns:
         }
         val waiting = input.trim().length < 2 && category==null
         val hint = when {
-            failed -> "Suchdaten konnten nicht geladen werden."
+            failed -> str(R.string.search_failed)
             waiting -> null
-            results == null -> "Suche läuft …"
+            results == null -> str(R.string.search_running)
             cities.isNotEmpty() || quick.isNotEmpty() || matching.isNotEmpty() || recent.isNotEmpty() -> null
-            results.isNullOrEmpty() -> "Kein Treffer. Die Offline-Karte deckt möglicherweise nur einen Teil der Stadt ab."
+            results.isNullOrEmpty() -> str(R.string.search_nothing)
             else -> null
         }
         if (hint != null) Text(hint, Modifier.padding(horizontal=20.dp,vertical = 12.dp),color=bikerColors.onSurfaceVariant,style=MaterialTheme.typography.bodyMedium)
         key(input,category) {
             LazyColumn(Modifier.weight(1f)) {
                 if (input.isBlank() && category==null) item {
-                    Column(Modifier.padding(horizontal=8.dp)) { CurrentPosition { choose(Place(it, "Mein Standort")) } }
+                    Column(Modifier.padding(horizontal=8.dp)) { CurrentPosition { choose(Place(it, MY_LOCATION)) } }
                 }
                 items(quick) { (key,place) ->
-                    Entry(place.name,library.shortcuts[key]?.name,if(key==Shortcut.HOME) Symbol.Home else Symbol.Work,click={ choose(place) })
+                    Entry(place.name,library.shortcuts[key]?.title,if(key==Shortcut.HOME) Symbol.Home else Symbol.Work,click={ choose(place) })
                 }
-                items(matching) { place -> Entry(place.name,remember(place,towns) { towns.describe(place) },Symbol.Bookmark,click={ choose(place) }) }
+                items(matching) { place -> Entry(place.title,remember(place,towns) { towns.describe(place) },Symbol.Bookmark,click={ choose(place) }) }
                 if (recent.isNotEmpty()) {
-                    item { Heading("Letzte Ziele",Modifier.padding(start=20.dp,top=14.dp,bottom=4.dp)) }
+                    item { Heading(str(R.string.recent),Modifier.padding(start=20.dp,top=14.dp,bottom=4.dp)) }
                     items(recent.take(if(waiting) 12 else 5)) { place ->
-                        Entry(place.name,remember(place,towns) { towns.describe(place) },Symbol.Clock,click={ choose(place) })
+                        Entry(place.title,remember(place,towns) { towns.describe(place) },Symbol.Clock,click={ choose(place) })
                     }
                 }
                 fun LazyListScope.cityRows(rows: List<Town>) = items(rows) { city ->
-                    Entry(city.name,"Ort · ${countryName(city.country)}",Symbol.Map,click={ choose(Place(city.point,city.name)) })
+                    Entry(city.name,"${str(R.string.poi_town)} · ${countryName(city.country)}",Symbol.Map,click={ choose(Place(city.point,city.name)) })
                 }
                 val (exact,other) = cities.partition { normalize(it.name)==normalize(input) }
                 cityRows(exact)
                 fun LazyListScope.resultRows(rows: List<Address>) = items(rows) { entry ->
-                    Entry(entry.label,if (entry.category==null) entry.detail else entry.poiDetail(near," zur Kartenmitte"),
+                    Entry(entry.label,if (entry.category==null) entry.detail else entry.poiDetail(near,fromCentre=true),
                         symbolFor(entry.category),click={ choose(entry.asPlace()) }) {
-                        if(preview!=null && entry.category!=null) IconAction(Symbol.Map,"Auf Karte ansehen") { preview(entry.asPlace()) }
+                        if(preview!=null && entry.category!=null) IconAction(Symbol.Map,str(R.string.show_on_map)) { preview(entry.asPlace()) }
                     }
                 }
                 val hits=results.orEmpty()
@@ -128,10 +129,10 @@ fun AddressSearch(title: String, initial: String, index: Lazy<Addresses>, towns:
                 cityRows(other)
                 resultRows(hits.drop(5))
                 if (results != null && !failed) item {
-                    Entry("Nicht dabei?","Weitere Karten laden und dort suchen",Symbol.Import,click={ keyboard?.hide(); extend() })
+                    Entry(str(R.string.not_listed),str(R.string.load_more_maps),Symbol.Import,click={ keyboard?.hide(); extend() })
                 }
                 if (slot != null && slot in library.shortcuts) item {
-                    Entry("${slot.title} entfernen",null,Symbol.Trash,click={ library.assign(slot, null); dismiss() })
+                    Entry(slot.remove,null,Symbol.Trash,click={ library.assign(slot, null); dismiss() })
                 }
             }
         }

@@ -3,7 +3,7 @@ package de.carnager.biker
 import org.junit.Assert.*
 import org.junit.Test
 
-class PlatformTest {
+class PlatformTest : GermanTest() {
     @Test fun missingSquareBesideTheRouteIsReported() {
         // Dormagen to Cologne: the short way crosses 6° E / 50° N.
         val a=Position(6.84,51.093)
@@ -34,11 +34,11 @@ class PlatformTest {
     }
 }
 
-class CategoryTest {
+class CategoryTest : GermanTest() {
     @org.junit.Test fun everyCategoryHasExactlyOneGroup() {
         val grouped=poiGroups.flatMap { it.entries }
         org.junit.Assert.assertEquals(grouped.size,grouped.toSet().size)
-        org.junit.Assert.assertEquals(allCategories.toSet(),grouped.toSet())
+        org.junit.Assert.assertEquals((commonCategories+poiCategories.values).toSet(),grouped.toSet())
     }
     @org.junit.Test fun categoriesAreFoundByNameAndGroup() {
         org.junit.Assert.assertEquals(listOf("Bahnhof","Bahnhalt"),findCategories("bahn").take(2).sortedDescending())

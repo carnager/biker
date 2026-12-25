@@ -39,20 +39,20 @@ import java.util.Locale
 import kotlinx.coroutines.*
 
 fun tourDistance(meters: Double) = if(meters<1000) "${meters.toInt()} m"
-    else String.format(Locale.GERMANY,"%.2f km",meters/1000)
+    else "${decimal(meters/1000,2)} km"
 private fun duration(seconds: Long) = String.format(Locale.ROOT,"%d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60)
 fun Tour.stats(): String = buildList {
     add(tourDistance(distance))
     if (seconds>0) {
         add(duration(seconds))
-        add(String.format(Locale.GERMANY,"Ø %.1f km/h",distance*3.6/seconds))
+        add("Ø ${decimal(distance*3.6/seconds)} km/h")
     }
 }.joinToString(" · ")
 
 // What a list needs to know about a tour, without keeping every point in memory.
 private class TourCard(val title:String,val stats:String,val shape:List<Offset>)
 private fun Tour.card():TourCard {
-    if(points.isEmpty()) return TourCard(title,"Ohne aufgezeichnete Strecke",emptyList())
+    if(points.isEmpty()) return TourCard(title,str(R.string.no_track),emptyList())
     val step=(points.size/70).coerceAtLeast(1)
     val some=points.filterIndexed { i,_ -> i%step==0 || i==points.lastIndex }
     val squeeze=cos(Math.toRadians(some.first().lat))
@@ -62,7 +62,7 @@ private fun Tour.card():TourCard {
     val dx=(1-(some.maxOf { it.lon }-left)*squeeze/size)/2
     val dy=(1-(top-some.minOf { it.lat })/size)/2
     val day=segments.firstOrNull()?.firstOrNull()?.time?.takeIf { it>0 }?.let {
-        java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("d. MMM yyyy",Locale.GERMANY))
+        java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern(str(R.string.date_pattern),Lang.locale))
     }?.takeUnless { title.startsWith("Tour ") }
     return TourCard(title,listOfNotNull(day,stats()).joinToString(" · "),
         some.map { Offset(((it.lon-left)*squeeze/size+dx).toFloat(),((top-it.lat)/size+dy).toFloat()) })
@@ -98,10 +98,10 @@ fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>,
     val scope=rememberCoroutineScope()
     fun work(task: suspend ()->Unit) {
         scope.launch {
-            status="Bitte warten …"
+            status=str(R.string.please_wait)
             try { task(); status="" }
             catch(e: CancellationException) { throw e }
-            catch(_: Exception) { status="Datei konnte nicht verarbeitet werden. GPX und Speicher prüfen." }
+            catch(_: Exception) { status=str(R.string.file_failed) }
         }
     }
     LaunchedEffect(revision,recording?.file) {
@@ -126,21 +126,21 @@ fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>,
     val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gpx+xml")) { uri ->
         if(uri!=null) work {
             withContext(Dispatchers.IO) {
-                val tour=exportFile?.let { store.read(it) } ?: checkNotNull(route).toTour("Biker-Route")
+                val tour=exportFile?.let { store.read(it) } ?: checkNotNull(route).toTour(str(R.string.file_route))
                 Gpx.write(tour,checkNotNull(context.contentResolver.openOutputStream(uri,"wt")))
             }
-            Toast.makeText(context,"GPX gespeichert",Toast.LENGTH_SHORT).show()
+            Toast.makeText(context,str(R.string.gpx_saved),Toast.LENGTH_SHORT).show()
         }
     }
     fun recorder(action: String) {
         val intent=Intent(context,Recorder::class.java).setAction(action)
         if(action==Recorder.START) {
             if(context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED) {
-                status="Für die Aufnahme bitte den genauen Standort erlauben."
+                status=str(R.string.rec_need_location)
                 return
             }
             if(!context.getSystemService(LocationManager::class.java).isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                status="Bitte GPS einschalten."
+                status=str(R.string.turn_on_gps)
                 return
             }
             context.startForegroundService(intent)
@@ -149,9 +149,9 @@ fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>,
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         recorder(Recorder.START)
     }
-    Page("Touren",close) {
+    Page(str(R.string.tours),close) {
         PrimaryTabRow(selectedTabIndex=page,containerColor=bikerColors.surface) {
-            listOf("Touren & GPX","In der Nähe").forEachIndexed { i,title ->
+            listOf(str(R.string.tours_gpx),str(R.string.nearby)).forEachIndexed { i,title ->
                 Tab(selected=page==i,onClick={page=i},text={Text(title)})
             }
         }
@@ -166,21 +166,21 @@ fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>,
                         Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                             val state=recording
                             if(state==null) {
-                                Text("GPS-Aufzeichnung",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
-                                Text("Auch ohne Navigation. Deine Tour bleibt auf diesem Gerät.",Modifier.fillMaxWidth(.72f),fontSize=14.sp,lineHeight=19.sp)
+                                Text(str(R.string.rec_title),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+                                Text(str(R.string.rec_about),Modifier.fillMaxWidth(.72f),fontSize=14.sp,lineHeight=19.sp)
                                 Button(colors=ButtonDefaults.buttonColors(containerColor=lime,contentColor=forest),onClick={
                                     permission.launch(buildList {
                                         add(Manifest.permission.ACCESS_COARSE_LOCATION)
                                         add(Manifest.permission.ACCESS_FINE_LOCATION)
                                         if(Build.VERSION.SDK_INT>=33) add(Manifest.permission.POST_NOTIFICATIONS)
                                     }.toTypedArray())
-                                }) { Text("Aufnahme starten") }
+                                }) { Text(str(R.string.rec_start)) }
                             } else {
-                                Text(if(state.paused) "Pausiert" else if(state.position==null) "Warte auf GPS" else "Aufnahme läuft")
+                                Text(if(state.paused) str(R.string.rec_state_paused) else if(state.position==null) str(R.string.gps_wait) else str(R.string.rec_state_running))
                                 Text("${tourDistance(state.meters)} · ${duration(state.seconds)}",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                    Button(colors=ButtonDefaults.buttonColors(containerColor=lime,contentColor=forest),onClick={recorder(Recorder.TOGGLE)}) { Text(if(state.paused) "Weiter" else "Pause") }
-                                    Button(colors=ButtonDefaults.buttonColors(containerColor=forest,contentColor=lime),onClick={recorder(Recorder.END)}) { Text("Beenden") }
+                                    Button(colors=ButtonDefaults.buttonColors(containerColor=lime,contentColor=forest),onClick={recorder(Recorder.TOGGLE)}) { Text(if(state.paused) str(R.string.resume) else str(R.string.pause)) }
+                                    Button(colors=ButtonDefaults.buttonColors(containerColor=forest,contentColor=lime),onClick={recorder(Recorder.END)}) { Text(str(R.string.stop_action)) }
                                 }
                             }
                         }
@@ -190,16 +190,16 @@ fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>,
             item {
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                     FilledTonalButton(onClick={importer.launch(arrayOf("*/*"))},modifier=Modifier.weight(1f).heightIn(min=48.dp)) {
-                        Glyph(Symbol.Import,19.dp); Spacer(Modifier.width(8.dp)); Text("GPX öffnen",maxLines=1)
+                        Glyph(Symbol.Import,19.dp); Spacer(Modifier.width(8.dp)); Text(str(R.string.gpx_open),maxLines=1)
                     }
-                    if(route!=null) FilledTonalButton(onClick={exportFile=null; export.launch("Biker-Route.gpx")},modifier=Modifier.weight(1f).heightIn(min=48.dp),
+                    if(route!=null) FilledTonalButton(onClick={exportFile=null; export.launch(str(R.string.file_route)+".gpx")},modifier=Modifier.weight(1f).heightIn(min=48.dp),
                         contentPadding=PaddingValues(horizontal=12.dp)) {
-                        Glyph(Symbol.Share,19.dp); Spacer(Modifier.width(8.dp)); Text("Route als GPX",maxLines=1)
+                        Glyph(Symbol.Share,19.dp); Spacer(Modifier.width(8.dp)); Text(str(R.string.gpx_export),maxLines=1)
                     }
                 }
                 if(status.isNotEmpty()) Text(status,Modifier.padding(top=8.dp),fontSize=14.sp)
-                Heading("Gespeicherte Touren",Modifier.padding(top=18.dp))
-                if(files.isEmpty()) Text("Hier erscheinen Aufnahmen und importierte Tracks.",Modifier.padding(top=6.dp),
+                Heading(str(R.string.saved_tours),Modifier.padding(top=18.dp))
+                if(files.isEmpty()) Text(str(R.string.saved_tours_hint),Modifier.padding(top=6.dp),
                     fontSize=14.sp,color=bikerColors.onSurfaceVariant)
             }
             items(files,key={it.name}) { file ->
@@ -214,7 +214,7 @@ fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>,
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             Sketch(card?.shape.orEmpty())
                             Column(Modifier.weight(1f).padding(start=14.dp)) {
-                                Text(card?.title ?: if(file in cards) "Nicht lesbar" else "Lade Tour …",fontSize=16.sp,fontWeight=FontWeight.SemiBold,
+                                Text(card?.title ?: if(file in cards) str(R.string.unreadable) else str(R.string.tour_loading),fontSize=16.sp,fontWeight=FontWeight.SemiBold,
                                     maxLines=2,overflow=TextOverflow.Ellipsis)
                                 if(card!=null) Text(card.stats,fontSize=13.sp,lineHeight=17.sp,color=bikerColors.onSurfaceVariant)
                             }
@@ -224,13 +224,13 @@ fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>,
                             verticalAlignment=Alignment.CenterVertically) {
                             val tour=detail
                             if(ride==null) Button(onClick={tour?.let(preview)},enabled=tour?.segments?.any { it.size>=2 }==true) {
-                                Glyph(Symbol.Map,18.dp); Spacer(Modifier.width(7.dp)); Text("Karte")
+                                Glyph(Symbol.Map,18.dp); Spacer(Modifier.width(7.dp)); Text(str(R.string.map))
                             }
-                            FilledTonalButton(onClick={exportFile=file; export.launch("Biker-Tour.gpx")},enabled=!card?.shape.isNullOrEmpty()) {
+                            FilledTonalButton(onClick={exportFile=file; export.launch(str(R.string.file_tour)+".gpx")},enabled=!card?.shape.isNullOrEmpty()) {
                                 Glyph(Symbol.Share,18.dp); Spacer(Modifier.width(7.dp)); Text("GPX")
                             }
                             Spacer(Modifier.weight(1f))
-                            IconAction(Symbol.Trash,"Tour löschen",bikerColors.onSurfaceVariant) { remove=file }
+                            IconAction(Symbol.Trash,str(R.string.delete_tour),bikerColors.onSurfaceVariant) { remove=file }
                         }
                     }
                 }
@@ -238,8 +238,8 @@ fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>,
         }
     }
     remove?.let { file ->
-        Confirm("Tour löschen?","${cards[file]?.title ?: "Diese Tour"} wird von diesem Gerät entfernt.","Löschen",{remove=null}) {
-            if(!file.delete()) status="Löschen fehlgeschlagen."
+        Confirm(str(R.string.delete_tour_title),str(R.string.delete_tour_text,cards[file]?.title ?: str(R.string.this_tour)),str(R.string.delete),{remove=null}) {
+            if(!file.delete()) status=str(R.string.delete_failed)
             selected=null; remove=null; revision++
         }
     }
@@ -270,24 +270,24 @@ private fun Nearby(origin:Position,index:Lazy<Addresses>,ride:Ride?,canStop:Bool
     val closest=result?.closest.orEmpty()
     val others=result?.others.orEmpty()
     Column(Modifier.fillMaxWidth()) {
-        SearchField(query,{query=it},"Name oder Art suchen",Modifier.padding(start=20.dp,end=20.dp,top=12.dp,bottom=4.dp))
+        SearchField(query,{query=it},str(R.string.nearby_hint),Modifier.padding(start=20.dp,end=20.dp,top=12.dp,bottom=4.dp))
         PoiFilters(category) { category=it; keyboard?.hide() }
         Row(Modifier.padding(start=20.dp,end=8.dp),verticalAlignment=Alignment.CenterVertically) {
-            Text("Luftlinie ab ${if (fromGps) "GPS-Position" else "Kartenmitte"} · bis 30 km",Modifier.weight(1f),fontSize=13.sp,
+            Text(str(if (fromGps) R.string.distance_from_gps else R.string.distance_from_centre),Modifier.weight(1f),fontSize=13.sp,
                 color=bikerColors.onSurfaceVariant)
             val filter=category
             val nearest=others.firstOrNull()
             if(ride==null && filter!=null && query.isBlank() && nearest!=null)
-                TextButton(onClick={overlay(filter,nearest.position)}) { Text("Alle auf der Karte") }
+                TextButton(onClick={overlay(filter,nearest.position)}) { Text(str(R.string.all_on_map)) }
         }
         key(category,query) {
             LazyColumn {
-                if(result?.incomplete==true) item { Text("Einige Kartendaten konnten nicht gelesen werden.",Modifier.padding(horizontal=20.dp)) }
+                if(result?.incomplete==true) item { Text(str(R.string.some_unreadable),Modifier.padding(horizontal=20.dp)) }
                 if(closest.isEmpty() && others.isEmpty()) item {
                     Text(when {
-                        failed -> "Orte konnten nicht geladen werden."
-                        result==null -> "Durchsuche Offline-Karten …"
-                        else -> "Keine passenden Orte in den geladenen Karten gefunden."
+                        failed -> str(R.string.places_failed)
+                        result==null -> str(R.string.searching_maps)
+                        else -> str(R.string.nothing_nearby)
                     },Modifier.padding(horizontal=20.dp,vertical=10.dp),color=bikerColors.onSurfaceVariant)
                 }
                 fun LazyListScope.group(title:String?,entries:List<Address>) {
@@ -296,14 +296,14 @@ private fun Nearby(origin:Position,index:Lazy<Addresses>,ride:Ride?,canStop:Bool
                     items(entries) { item ->
                         val place=item.asPlace()
                         Entry(place.name,item.poiDetail(anchor),symbolFor(item.category),click={locate(place)}) {
-                            if(canStop && ride?.route?.trackOnly!=true) IconAction(Symbol.Plus,"Als Zwischenstopp",
+                            if(canStop && ride?.route?.trackOnly!=true) IconAction(Symbol.Plus,str(R.string.add_as_stop),
                                 enabled=ride==null || ride.fix!=null && !ride.updating && !ride.guidance.arrived) { select(place,true) }
-                            if(ride==null) IconAction(Symbol.Nav,"Als Ziel") { select(place,false) }
+                            if(ride==null) IconAction(Symbol.Nav,str(R.string.as_destination)) { select(place,false) }
                         }
                     }
                 }
-                group("Nächste Fahrradziele",closest)
-                group(if(closest.isNotEmpty()) "Weitere in der Nähe" else null,others)
+                group(str(R.string.bike_stops),closest)
+                group(if(closest.isNotEmpty()) str(R.string.more_nearby) else null,others)
             }
         }
     }

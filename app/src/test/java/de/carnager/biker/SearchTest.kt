@@ -4,7 +4,7 @@ import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
 
-class SearchTest {
+class SearchTest : GermanTest() {
     private val home=Position(7.14816,51.25627)
     private val tile=Tile.at(home)
     private fun withIndex(check:(Addresses)->Unit) {

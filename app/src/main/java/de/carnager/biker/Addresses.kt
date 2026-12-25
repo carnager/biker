@@ -6,11 +6,11 @@ data class Address(
     val street: String, val number: String, val postcode: String, val city: String,
     val position: Position, val approximate: Boolean = false, val category: String? = null, val note: String? = null
 ) {
-    val label get() = if (number.isEmpty()) street else "$street $number"
-    val detail get() = category ?: if (note != null) "$city · $note" else if (approximate)
-        "$city · " + if (number.isEmpty()) "Straße" else "Straßenzuordnung geschätzt"
-        else if (number.isEmpty()) if(city.isBlank()) "Straße" else "$city · Straße"
-        else "$postcode $city".trim().ifEmpty { "Kartenausschnitt" }
+    val label get() = if (category!=null) poiName(street,category) else if (number.isEmpty()) street else "$street $number"
+    val detail get() = category?.let(::categoryTitle) ?: if (note != null) "$city · $note" else if (approximate)
+        "$city · " + if (number.isEmpty()) str(R.string.street) else str(R.string.street_estimated)
+        else if (number.isEmpty()) if(city.isBlank()) str(R.string.street) else "$city · ${str(R.string.street)}"
+        else "$postcode $city".trim().ifEmpty { str(R.string.map_section) }
 }
 
 private val separator = Regex("[^\\p{L}0-9]+")
@@ -201,8 +201,8 @@ class StreetIndex(val town: String, file: java.io.File, localities: Set<String> 
             when {
                 hit!=null && hit.first==0 -> matches.add(rank to hit.second)
                 mode==Fallback.TRIM -> Unit
-                hit!=null && hit.first<=25 -> matches.add(rank+1 to hit.second.copy(note="Nr. $house nicht in der Karte, nächste bekannte"))
-                road!=null -> matches.add(rank+2 to road.copy(note=if (wanted!=null) "Nr. $house nicht in der Karte" else null))
+                hit!=null && hit.first<=25 -> matches.add(rank+1 to hit.second.copy(note=str(R.string.house_nearest,house)))
+                road!=null -> matches.add(rank+2 to road.copy(note=if (wanted!=null) str(R.string.house_missing,house) else null))
             }
         }
     }

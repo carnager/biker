@@ -21,7 +21,7 @@ private val stopColor=Color(0xff8c43bb)
 @Composable
 fun StopEditor(stops: List<Place>, update: (List<Place>)->Unit, search: ()->Unit,
                pick: ()->Unit, close: ()->Unit) {
-    Sheet("Zwischenziele",close,action={ if(stops.isNotEmpty()) TextButton(onClick=close) { Text("Fertig") } }) {
+    Sheet(str(R.string.stops_title),close,action={ if(stops.isNotEmpty()) TextButton(onClick=close) { Text(str(R.string.done)) } }) {
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             var number=0
             stops.forEachIndexed { i, stop ->
@@ -31,24 +31,24 @@ fun StopEditor(stops: List<Place>, update: (List<Place>)->Unit, search: ()->Unit
                         contentAlignment=Alignment.Center) {
                         if(!shape) Text("${++number}",color=Color.White,fontSize=14.sp,fontWeight=FontWeight.Bold)
                     }
-                    Text(if(shape) "Formpunkt der Route" else stop.name,Modifier.weight(1f).padding(start=12.dp),
+                    Text(stop.title,Modifier.weight(1f).padding(start=12.dp),
                         maxLines=2,overflow=TextOverflow.Ellipsis)
                     fun move(to:Int)=update(stops.toMutableList().apply { add(to,removeAt(i)) })
                     if(stops.size>1) {
-                        IconAction(Symbol.Up,"Nach oben",enabled=i>0) { move(i-1) }
-                        IconAction(Symbol.Down,"Nach unten",enabled=i<stops.lastIndex) { move(i+1) }
+                        IconAction(Symbol.Up,str(R.string.move_up),enabled=i>0) { move(i-1) }
+                        IconAction(Symbol.Down,str(R.string.move_down),enabled=i<stops.lastIndex) { move(i+1) }
                     }
-                    IconAction(Symbol.Trash,"Entfernen",bikerColors.onSurfaceVariant) { update(stops.filterIndexed { j,_ -> i!=j }) }
+                    IconAction(Symbol.Trash,str(R.string.remove),bikerColors.onSurfaceVariant) { update(stops.filterIndexed { j,_ -> i!=j }) }
                 }
             }
-            if(stops.isEmpty()) Text("Wo möchtest du unterwegs vorbeikommen?",color=bikerColors.onSurfaceVariant)
+            if(stops.isEmpty()) Text(str(R.string.stops_hint),color=bikerColors.onSurfaceVariant)
             @Composable fun add(symbol:Symbol,title:String,action:()->Unit) = FilledTonalButton(onClick=action,
                 modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) {
                 Glyph(symbol,20.dp)
                 Text(title,Modifier.weight(1f).padding(start=12.dp))
             }
-            add(Symbol.Search,"Adresse, Ort oder POI suchen",search)
-            add(Symbol.Pin,"Auf der Karte wählen",pick)
+            add(Symbol.Search,str(R.string.stops_search),search)
+            add(Symbol.Pin,str(R.string.pick_on_map),pick)
         }
     }
 }

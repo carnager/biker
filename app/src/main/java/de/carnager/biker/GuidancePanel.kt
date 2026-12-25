@@ -17,10 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private fun distance(m: Int) = if (m < 1000) "$m m" else String.format(Locale.GERMANY, "%.1f km", m / 1000.0)
+private fun distance(m: Int) = if (m < 1000) "$m m" else "${decimal(m/1000.0)} km"
 
 @Composable
 private fun TurnSign(arrow:String,small:Boolean=false) {
@@ -72,7 +70,7 @@ fun Maneuver(ride:Ride,night:Boolean) {
                 HorizontalDivider(Modifier.padding(vertical=7.dp),color=Color.White.copy(.22f))
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     TurnSign(g.then.arrow,true)
-                    Text("Nach ${distance(g.thenMeters)} · ${g.then.text}",fontSize=15.sp)
+                    Text(str(R.string.after_distance,distance(g.thenMeters),g.then.text),fontSize=15.sp)
                 }
             }
         }
@@ -92,10 +90,10 @@ fun GuidancePanel(ride: Ride, night: Boolean, following: Boolean,
             if(remaining!=null && !g.arrived) {
                 Text(distance(remaining),fontSize=23.sp,fontWeight=FontWeight.Bold,color=accent)
                 if(minutes!=null) {
-                    val eta=LocalTime.now().plusMinutes(minutes).format(DateTimeFormatter.ofPattern("HH:mm"))
-                    Text("${durationText(minutes.toInt())} · $eta Uhr",fontSize=14.sp)
-                } else Text("GPX-Track",fontSize=14.sp)
-            } else Text(if(g.arrived) "Ziel erreicht" else "Navigation",color=accent,fontWeight=FontWeight.Bold)
+                    val eta=clock(LocalTime.now().plusMinutes(minutes))
+                    Text(str(R.string.time_left,durationText(minutes.toInt()),eta),fontSize=14.sp)
+                } else Text(str(R.string.gpx_track),fontSize=14.sp)
+            } else Text(if(g.arrived) str(R.string.arrived) else str(R.string.navigation),color=accent,fontWeight=FontWeight.Bold)
         }
         @Composable fun control(label:String,symbol:Symbol,click:()->Unit) {
             FilledTonalIconButton(onClick=click,modifier=Modifier.size(48.dp).semantics { contentDescription=label },
@@ -103,11 +101,11 @@ fun GuidancePanel(ride: Ride, night: Boolean, following: Boolean,
                     containerColor=if(night) Color(0xff223543) else bikerColors.surfaceContainerLow,
                     contentColor=accent)) { Glyph(symbol,23.dp) }
         }
-        control(if(following) "Übersicht" else "Zentrieren",if(following) Symbol.Fit else Symbol.Locate,center)
-        if(ride.voice) control(if(ride.muted) "Ton an" else "Stumm",if(ride.muted) Symbol.Silent else Symbol.Sound,mute)
-        else if(ride.voiceMissing && !ride.route.trackOnly) control("Stimme fehlt",Symbol.Silent,menu)
-        if(!g.arrived) control(if(ride.paused) "Fortsetzen" else "Pause",if(ride.paused) Symbol.Play else Symbol.Pause,pause)
-        control("Mehr",Symbol.More,menu)
+        control(if(following) str(R.string.overview) else str(R.string.centre),if(following) Symbol.Fit else Symbol.Locate,center)
+        if(ride.voice) control(if(ride.muted) str(R.string.sound_on) else str(R.string.mute),if(ride.muted) Symbol.Silent else Symbol.Sound,mute)
+        else if(ride.voiceMissing && !ride.route.trackOnly) control(str(R.string.voice_missing),Symbol.Silent,menu)
+        if(!g.arrived) control(if(ride.paused) str(R.string.continue_ride) else str(R.string.pause),if(ride.paused) Symbol.Play else Symbol.Pause,pause)
+        control(str(R.string.more),Symbol.More,menu)
     }
 }
 
@@ -135,26 +133,26 @@ internal fun RideMenu(ride:Ride,add:()->Unit,nearby:()->Unit,skip:()->Unit,undo:
             verticalArrangement=Arrangement.spacedBy(10.dp)) {
             if(!ride.route.trackOnly) {
                 Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                    tile(Symbol.Search,"Stopp suchen",ready,add)
-                    tile(Symbol.Pin,"In der Nähe",true,nearby)
+                    tile(Symbol.Search,str(R.string.find_stop),ready,add)
+                    tile(Symbol.Pin,str(R.string.nearby),true,nearby)
                 }
                 if(next!=null || ride.preferences.blocked.isNotEmpty()) Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                    if(next!=null) tile(Symbol.Nav,"${next.name.take(24)} überspringen",ready,skip)
-                    if(ride.preferences.blocked.isNotEmpty()) tile(Symbol.Reset,"Letzte Sperre aufheben",ready,undo)
+                    if(next!=null) tile(Symbol.Nav,str(R.string.skip_stop,next.title.take(24)),ready,skip)
+                    if(ride.preferences.blocked.isNotEmpty()) tile(Symbol.Reset,str(R.string.undo_closure),ready,undo)
                 }
-                Text(if(ready) "Lange auf die Karte drücken, um dort zu stoppen oder die Stelle zu meiden."
-                    else "Änderungen sind möglich, sobald GPS und Route bereit sind.",fontSize=14.sp,color=bikerColors.onSurfaceVariant)
-            } else Text("Du folgst dem GPX-Track im Original, ohne Abbiegehinweise und Neuberechnung.",fontSize=14.sp)
+                Text(if(ready) str(R.string.hold_map_hint)
+                    else str(R.string.changes_later),fontSize=14.sp,color=bikerColors.onSurfaceVariant)
+            } else Text(str(R.string.track_only_hint),fontSize=14.sp)
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                tile(Symbol.Route,"Touren",true,tours)
-                tile(Symbol.Settings,"Einstellungen",true,settings)
+                tile(Symbol.Route,str(R.string.tours),true,tours)
+                tile(Symbol.Settings,str(R.string.settings),true,settings)
             }
             if(ride.voiceMissing && !ride.route.trackOnly) OutlinedButton(onClick=voice,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) {
-                Glyph(Symbol.Silent,20.dp); Text("  Deutsche Stimme installieren")
+                Glyph(Symbol.Silent,20.dp); Text("  "+str(R.string.install_voice))
             }
             Button(onClick=stop,modifier=Modifier.fillMaxWidth().heightIn(min=60.dp),shape=RoundedCornerShape(20.dp),
                 colors=ButtonDefaults.buttonColors(containerColor=Color(0xff982e39),contentColor=Color.White)) {
-                Text("Fahrt beenden",fontSize=17.sp,fontWeight=FontWeight.Bold)
+                Text(str(R.string.end_ride),fontSize=17.sp,fontWeight=FontWeight.Bold)
             }
         }
     }

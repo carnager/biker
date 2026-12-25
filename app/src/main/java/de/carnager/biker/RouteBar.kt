@@ -15,9 +15,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.annotation.StringRes
 import kotlin.math.roundToInt
 
-internal enum class RouteColors(val title:String) { TRAFFIC("Verkehr"), SURFACE("Belag"), CLIMB("Steigung") }
+internal enum class RouteColors(@param:StringRes private val label:Int) {
+    TRAFFIC(R.string.traffic), SURFACE(R.string.surface), CLIMB(R.string.gradient);
+    val title get()=str(label)
+}
 
 // A run of route edges that share one colour on the map and in the legend.
 internal data class Strand(val from:Int,val to:Int,val title:String,val color:String,val meters:Double)
@@ -48,11 +52,11 @@ internal fun Route.strands(mode:RouteColors):List<Strand> {
             val to=(middle+60).coerceAtMost(path.total)
             val grade=if(to-from<40) 0.0 else (t.heights.at(to)-t.heights.at(from))/(to-from)*100
             when {
-                grade>=8 -> "Steil ab 8 %" to "#a51620"
+                grade>=8 -> str(R.string.grade_steep) to "#a51620"
                 grade>=4 -> "4–8 %" to "#e2622b"
-                grade>=1.5 -> "Leicht bergauf" to "#f2b32c"
-                grade<=-3 -> "Bergab" to "#1b93b5"
-                else -> "Flach" to "#5bab58"
+                grade>=1.5 -> str(R.string.grade_up) to "#f2b32c"
+                grade<=-3 -> str(R.string.grade_down) to "#1b93b5"
+                else -> str(R.string.grade_flat) to "#5bab58"
             }
         }
     }
@@ -66,8 +70,11 @@ internal fun Route.strands(mode:RouteColors):List<Strand> {
     }
 }
 
-internal fun durationText(minutes:Int)=if(minutes<60) "$minutes Min." else "${minutes/60} Std."+
-    (if(minutes%60>0) " ${minutes%60} Min." else "")
+internal fun durationText(minutes:Int)=when {
+    minutes<60 -> str(R.string.minutes,minutes)
+    minutes%60==0 -> str(R.string.hours,minutes/60)
+    else -> str(R.string.hours_minutes,minutes/60,minutes%60)
+}
 
 // One bar that shows what the ride is made of, using the colours on the map.
 @Composable
@@ -76,12 +83,12 @@ internal fun RouteBar(route:Route,strands:List<Strand>,mode:RouteColors,choose:(
         Row(horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
             for(item in RouteColors.entries) Choice(item.title,item==mode) { choose(item) }
         }
-        if(strands.isEmpty()) { Text("Für diese Strecke liegen keine Angaben vor.",fontSize=13.sp); return@Column }
+        if(strands.isEmpty()) { Text(str(R.string.no_details),fontSize=13.sp); return@Column }
         val parts=strands.groupBy { it.title to it.color }.map { (key,list) -> key to list.sumOf { it.meters } }
             .sortedByDescending { it.second }
         val total=parts.sumOf { it.second }.coerceAtLeast(1.0)
         Row(Modifier.fillMaxWidth().height(12.dp).clip(CircleShape).semantics {
-            contentDescription=parts.joinToString { "${it.first.first} ${(it.second/total*100).roundToInt()} Prozent" }
+            contentDescription=parts.joinToString { str(R.string.part_percent,it.first.first,(it.second/total*100).roundToInt()) }
         }) {
             for((key,m) in parts) if(m/total>.004) Box(Modifier.weight((m/total).toFloat()).fillMaxHeight()
                 .background(Color(android.graphics.Color.parseColor(key.second))))
@@ -111,12 +118,12 @@ internal fun ProfileCards(profile:Profile,options:Map<Profile,Route>,comparing:B
                 Column(Modifier.padding(horizontal=11.dp,vertical=8.dp)) {
                     Text(choice.title,fontSize=13.sp,fontWeight=FontWeight.SemiBold,color=bikerColors.primary,maxLines=1)
                     if(route!=null) {
-                        Text(route.minutes.let { if(it<60) "$it Min." else "%d:%02d Std.".format(it/60,it%60) },fontSize=17.sp,fontWeight=FontWeight.Bold,maxLines=1)
+                        Text(route.minutes.let { if(it<60) str(R.string.minutes,it) else str(R.string.hours,String.format(Lang.locale,"%d:%02d",it/60,it%60)) },fontSize=17.sp,fontWeight=FontWeight.Bold,maxLines=1)
                         Text(listOfNotNull(routeLength(route.meters),route.terrain?.climb?.let { "↑ $it m" }).joinToString(" · "),
                             fontSize=13.sp,maxLines=1)
-                        Text(if(twin!=null) "Weg wie ${twin.title}" else route.calmShare?.let { "$it % ruhig" }.orEmpty(),
+                        Text(if(twin!=null) str(R.string.like_profile,twin.title) else route.calmShare?.let { str(R.string.quiet_share,it) }.orEmpty(),
                             fontSize=13.sp,maxLines=1,color=bikerColors.onSurfaceVariant)
-                    } else Text(if(comparing) "Berechne …" else "–",fontSize=13.sp)
+                    } else Text(if(comparing) str(R.string.calculating) else "–",fontSize=13.sp)
                 }
             }
         }

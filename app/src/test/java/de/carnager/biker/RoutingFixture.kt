@@ -4,7 +4,7 @@ import java.io.File
 import org.junit.After
 import org.junit.Before
 
-abstract class RoutingFixture {
+abstract class RoutingFixture : GermanTest() {
     @Before fun mountTestArea() {
         val west=Tile.at(Position(7.07,51.303))
         val east=Tile.at(Position(7.23,51.228))

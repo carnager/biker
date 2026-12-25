@@ -30,13 +30,13 @@ internal class Editor(val route:Route) {
     fun tap(hit:Hit?) {
         hint=""
         val start=first
-        if(hit==null) { hint="Blaue Linie antippen"; return }
+        if(hit==null) { hint=str(R.string.tap_line); return }
         if(start==null || second!=null) {
             first=hit
             second=null
         } else {
             if(kotlin.math.abs(start.along-hit.along) !in 30.0..3000.0) {
-                hint="Abschnitt zwischen 30 m und 3 km wählen"
+                hint=str(R.string.section_range)
                 return
             }
             second=hit
@@ -96,25 +96,25 @@ internal fun EditControls(editor:Editor,save:(RoadSection)->Unit,exit:()->Unit) 
     val line=editor.selected()
     Column(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=10.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("Strecke bearbeiten",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-            TextButton(onClick=exit) { Text("Fertig") }
+            Text(str(R.string.edit_route),Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+            TextButton(onClick=exit) { Text(str(R.string.done)) }
         }
         Text(editor.hint.ifBlank { when {
-            line!=null -> "Abschnitt · "+tourDistance(PathMeasure(line).total)
-            editor.first!=null -> "Ende auf der blauen Linie antippen"
-            else -> "Blaue Linie auf eine Straße ziehen oder zwei Punkte auf der Linie antippen."
+            line!=null -> str(R.string.section_length,tourDistance(PathMeasure(line).total))
+            editor.first!=null -> str(R.string.tap_end)
+            else -> str(R.string.edit_hint)
         } },fontSize=14.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()),verticalAlignment=Alignment.CenterVertically) {
             if(line!=null) {
-                TextButton(onClick={save(RoadSection(line,false))}) { Text("Bevorzugen") }
-                TextButton(onClick={save(RoadSection(line,true))}) { Text("Meiden") }
+                TextButton(onClick={save(RoadSection(line,false))}) { Text(str(R.string.prefer)) }
+                TextButton(onClick={save(RoadSection(line,true))}) { Text(str(R.string.avoid)) }
             }
-            if(editor.first!=null) TextButton(onClick={editor.first=null;editor.second=null;editor.hint=""}) {Text("Zurücksetzen")}
-            else Choice("Steigung und Belag",editor.details) { editor.details=!editor.details }
+            if(editor.first!=null) TextButton(onClick={editor.first=null;editor.second=null;editor.hint=""}) {Text(str(R.string.reset))}
+            else Choice(str(R.string.show_details),editor.details) { editor.details=!editor.details }
         }
         if(editor.details) {
-            Text("Rot ab +6 % · Türkis ab −6 % · Gelb gestrichelt für Pflaster und Naturwege",fontSize=13.sp,lineHeight=17.sp)
-            if(editor.route.terrain?.heights.isNullOrEmpty()) Text("Höhendaten unvollständig",fontSize=13.sp)
+            Text(str(R.string.details_legend),fontSize=13.sp,lineHeight=17.sp)
+            if(editor.route.terrain?.heights.isNullOrEmpty()) Text(str(R.string.heights_missing),fontSize=13.sp)
         }
     }
 }
@@ -124,19 +124,19 @@ internal fun ReviewControls(review:Review,apply:(RoadSection?)->Unit,cancel:()->
     val section=review.section
     val suggestion=review.suggestion
     Column(Modifier.padding(14.dp)) {
-        Text(if(suggestion!=null) "In ${suggestion.count} Fahrten · Abschnitt "+(if(section.avoid) "meiden?" else "bevorzugen?")
-            else "Gespeicherter Abschnitt",style=MaterialTheme.typography.titleMedium)
-        Text(tourDistance(PathMeasure(section.points).total)+" · "+(if(section.avoid) "Meiden" else "Bevorzugen")+
-            " · beide Richtungen",fontSize=14.sp)
+        Text(if(suggestion!=null) count(if(section.avoid) R.plurals.ask_avoid else R.plurals.ask_prefer,suggestion.count)
+            else str(R.string.saved_section),style=MaterialTheme.typography.titleMedium)
+        Text(tourDistance(PathMeasure(section.points).total)+" · "+(if(section.avoid) str(R.string.avoid) else str(R.string.prefer))+
+            (" "+str(R.string.both_ways)),fontSize=14.sp)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
             if(suggestion!=null) {
-                TextButton(onClick={apply(section)}) { Text("Ja") }
-                TextButton(onClick={apply(null)}) { Text("Nein") }
-                TextButton(onClick=cancel) { Text("Später") }
+                TextButton(onClick={apply(section)}) { Text(str(R.string.yes)) }
+                TextButton(onClick={apply(null)}) { Text(str(R.string.no)) }
+                TextButton(onClick=cancel) { Text(str(R.string.later)) }
             } else {
-                TextButton(onClick={apply(section.copy(avoid=!section.avoid))}) { Text(if(section.avoid) "Bevorzugen" else "Meiden") }
-                TextButton(onClick={apply(null)}) { Text("Löschen") }
-                TextButton(onClick=cancel) { Text("Fertig") }
+                TextButton(onClick={apply(section.copy(avoid=!section.avoid))}) { Text(if(section.avoid) str(R.string.prefer) else str(R.string.avoid)) }
+                TextButton(onClick={apply(null)}) { Text(str(R.string.delete)) }
+                TextButton(onClick=cancel) { Text(str(R.string.done)) }
             }
         }
     }

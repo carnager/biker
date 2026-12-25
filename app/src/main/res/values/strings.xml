@@ -1,0 +1,726 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- The language of this file. -->
+    <string name="language">en</string>
+
+    <!-- Search -->
+    <string name="search_hint">Place, address or POI</string>
+    <string name="search_failed">Search data could not be loaded.</string>
+    <string name="search_running">Searching …</string>
+    <string name="search_nothing">No results. The offline map may cover only part of the town.</string>
+    <string name="recent">Recent destinations</string>
+    <string name="show_on_map">Show on map</string>
+    <string name="not_listed">Not listed?</string>
+    <string name="load_more_maps">Download more maps and search there</string>
+    <string name="street">Street</string>
+    <string name="street_estimated">Street is an estimate</string>
+    <string name="map_section">Map area</string>
+    <string name="house_nearest">No. %1$s is not on the map, showing the nearest known</string>
+    <string name="house_missing">No. %1$s is not on the map</string>
+    <string name="search_places">Search place, address or POI</string>
+    <string name="from_here">From my location</string>
+    <string name="change_start">Change start</string>
+    <string name="choose_start">Choose start</string>
+    <string name="choose_destination">Choose destination</string>
+    <string name="choose_stop">Choose stop</string>
+    <string name="choose_bookmark">Choose bookmark</string>
+    <string name="choose_home">Choose home</string>
+    <string name="choose_work">Choose work</string>
+    <string name="enter_destination">Enter destination</string>
+    <string name="bookmark_start">Bookmark the start</string>
+    <string name="bookmark_destination">Bookmark the destination</string>
+    <string name="from_map_centre">%1$s from map centre</string>
+    <string name="clear_search">Clear search</string>
+
+    <!-- Names for places without one -->
+    <string name="map_point">Point on the map</string>
+    <string name="my_location">My location</string>
+    <string name="round_trip">Round trip</string>
+    <string name="starting_point">Starting point</string>
+    <string name="shaping_point">Route shaping point</string>
+    <string name="closure">Closure</string>
+    <string name="detour">Detour</string>
+
+    <!-- Main buttons -->
+    <string name="maps">Maps</string>
+    <string name="offline_maps">Offline maps</string>
+    <string name="places">Places</string>
+    <string name="tours">Tours</string>
+    <string name="settings">Settings</string>
+    <string name="map">Map</string>
+    <string name="done">Done</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="delete">Delete</string>
+    <string name="remove">Remove</string>
+    <string name="save">Save</string>
+    <string name="later">Later</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="open">Open</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="stop_action">Stop</string>
+    <string name="download">Download</string>
+    <string name="retry">Try again</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+
+    <!-- Compass -->
+    <string name="heading_up_on">Turn the map with your direction</string>
+    <string name="face_north">Point the map north</string>
+    <string name="north_up">North up</string>
+    <string name="heading_up">Direction of travel up</string>
+
+    <!-- Bike computer and arrival -->
+    <string name="computer">Speedometer</string>
+    <string name="ridden">Distance</string>
+    <string name="ride_time">Riding time</string>
+    <string name="climb">Climb</string>
+    <string name="arrival_time">Arrival</string>
+    <string name="swipe_to_map">Swipe to the map</string>
+    <string name="arrived">You have arrived</string>
+    <string name="way_back">Plan the way back</string>
+    <string name="climb_metres">%1$s m climb</string>
+    <string name="stop_recording">Stop the separate recording</string>
+
+    <!-- Downloads -->
+    <string name="download_running">Downloading …</string>
+    <string name="download_title">Biker · Offline maps</string>
+    <string name="download_short">Download</string>
+    <string name="download_channel">Map downloads</string>
+    <string name="download_background">Continues in the background.</string>
+    <string name="download_error">Download failed</string>
+    <string name="download_error_check">Download failed. Check connection and storage.</string>
+    <string name="tile_progress">Tile %1$s of 85</string>
+    <string name="routing_loading">Downloading routing data …</string>
+    <string name="map_missing">No offline map here</string>
+    <string name="map_size">About %1$s MB · works without a network afterwards</string>
+    <string name="area_at">Area %1$s° / %2$s°</string>
+
+    <!-- Guidance panel and ride menu -->
+    <string name="after_distance">After %1$s · %2$s</string>
+    <string name="time_left">%1$s · %2$s</string>
+    <string name="gpx_track">GPX track</string>
+    <string name="navigation">Navigation</string>
+    <string name="overview">Overview</string>
+    <string name="centre">Centre</string>
+    <string name="sound_on">Sound on</string>
+    <string name="mute">Mute</string>
+    <string name="voice_missing">Voice missing</string>
+    <string name="continue_ride">Continue</string>
+    <string name="more">More</string>
+    <string name="find_stop">Find a stop</string>
+    <string name="nearby">Nearby</string>
+    <string name="skip_stop">Skip %1$s</string>
+    <string name="undo_closure">Undo last closure</string>
+    <string name="hold_map_hint">Press and hold the map to stop there or to avoid that spot.</string>
+    <string name="changes_later">You can make changes as soon as GPS and route are ready.</string>
+    <string name="track_only_hint">You are following the original GPX track, without turn directions or rerouting.</string>
+    <string name="install_voice">Install an English voice</string>
+    <string name="end_ride">End ride</string>
+
+    <!-- Spoken and shown directions -->
+    <string name="turn_straight">Continue straight</string>
+    <string name="turn_left">Turn left</string>
+    <string name="turn_slight_left">Bear left</string>
+    <string name="turn_sharp_left">Turn sharp left</string>
+    <string name="turn_right">Turn right</string>
+    <string name="turn_slight_right">Bear right</string>
+    <string name="turn_sharp_right">Turn sharp right</string>
+    <string name="turn_keep_left">Keep left</string>
+    <string name="turn_keep_right">Keep right</string>
+    <string name="turn_exit_left">Exit on the left</string>
+    <string name="turn_exit_right">Exit on the right</string>
+    <string name="turn_u_turn">Turn around</string>
+    <string name="turn_roundabout">Roundabout</string>
+    <string name="turn_roundabout_exit">At the roundabout, take exit %1$s</string>
+    <string name="turn_onto">%1$s onto %2$s</string>
+    <string name="turn_then">%1$s, then %2$s</string>
+    <string name="turn_in" tools:ignore="StringFormatCount">In %1$s metres, %3$s</string>
+    <string name="stop_at">Stop · %1$s</string>
+    <string name="metres">%1$s metres</string>
+    <string name="kilometres">%1$s kilometres</string>
+    <string name="one_kilometre">one kilometre</string>
+    <string name="follow_road">Follow the route for %1$s</string>
+    <string name="destination">Destination</string>
+    <string name="stop_reached">You have reached your stop</string>
+    <string name="gps_wait_exact">Waiting for accurate GPS</string>
+    <string name="off_track">Off the track · %1$s m</string>
+    <string name="track_searching">Looking for the track</string>
+    <string name="to_route_start">To the start of the route · %1$s m</string>
+    <string name="off_route_no_data">Off route · routing data missing</string>
+    <string name="checking_route">Checking the route</string>
+    <string name="follow_track">Follow the GPX track</string>
+    <string name="gps_wait">Waiting for GPS</string>
+    <string name="rerouting">Finding a new route</string>
+    <string name="change_failed">Change not possible · keeping the current route</string>
+    <string name="reroute_failed">No new route · trying again soon</string>
+    <string name="new_route">New route</string>
+    <string name="nav_paused">Navigation paused</string>
+    <string name="nav_channel">Bike navigation</string>
+    <string name="nav_title">Biker · Navigation</string>
+
+    <!-- Places and saved routes -->
+    <string name="home">Home</string>
+    <string name="work">Work</string>
+    <string name="edit_home">Change home</string>
+    <string name="edit_work">Change work</string>
+    <string name="remove_home">Remove home</string>
+    <string name="remove_work">Remove work</string>
+    <string name="my_places">My places</string>
+    <string name="routes">Routes</string>
+    <string name="history">History</string>
+    <string name="not_set">Not set yet</string>
+    <string name="set">Set</string>
+    <string name="bookmarks">Bookmarks</string>
+    <string name="add_place">Add place</string>
+    <string name="bookmarks_hint">Favourite café, bike shop, friends: what you save here becomes your destination with one tap.</string>
+    <string name="edit_item">Edit %1$s</string>
+    <string name="no_routes">No routes yet</string>
+    <string name="no_routes_hint">Plan a route and tap “Remember”. Start, destination, stops and profile are saved.</string>
+    <string name="remove_route">Remove route</string>
+    <string name="keep_history">Save recent destinations</string>
+    <string name="keep_history_hint">Up to 30 destinations, only on this device</string>
+    <string name="no_history">No recent destinations yet</string>
+    <string name="delete_all">Delete all</string>
+    <string name="remove_from_history">Remove %1$s from the history</string>
+    <string name="clear_history_title">Delete all recent destinations?</string>
+    <string name="clear_history_text">Bookmarks and saved routes are kept.</string>
+    <string name="edit_bookmark">Edit bookmark</string>
+    <string name="save_bookmark">Save bookmark</string>
+    <string name="name">Name</string>
+
+    <!-- Location -->
+    <string name="location_denied">Precise location is not allowed. Choose an address or a point on the map.</string>
+    <string name="location_off">Please turn on location in the settings.</string>
+    <string name="location_rough">Approximate location · ±%1$s m</string>
+    <string name="location_none">No location found. Enter an address or press and hold the map.</string>
+    <string name="location_outside">Your location is outside the area the map can show.</string>
+    <string name="location_unavailable">Location not available. Please choose a start.</string>
+    <string name="location_cancel">Stop locating</string>
+    <string name="location_centre">Centre on my location</string>
+    <string name="location_searching">Waiting for GPS · Cancel</string>
+
+    <!-- Round trip -->
+    <string name="loop_hint">Or close this and press and hold the map where you want to start.</string>
+    <string name="loop_from">Start · %1$s</string>
+    <string name="direction">Direction</string>
+    <string name="any_direction">Any</string>
+    <string name="north">North</string>
+    <string name="north_east">North-east</string>
+    <string name="east">East</string>
+    <string name="south_east">South-east</string>
+    <string name="south">South</string>
+    <string name="south_west">South-west</string>
+    <string name="west">West</string>
+    <string name="north_west">North-west</string>
+    <string name="here">Here</string>
+    <string name="loop_searching">Looking for quiet ways without repeats …</string>
+    <string name="loop_about">Calculated on this device with your route profile.</string>
+    <string name="suggest">Suggest</string>
+    <string name="loop_none">No round trip found. Try another length or direction, or download more maps.</string>
+
+    <!-- Planner -->
+    <string name="already_in_route">This point is already part of the route.</string>
+    <string name="maps_loading">Maps are still downloading. Please try again afterwards.</string>
+    <string name="what_is_here">What is here?</string>
+    <string name="stop_here">Stop here</string>
+    <string name="stop_here_hint">Make this the next stop</string>
+    <string name="avoid_spot">Avoid this spot</string>
+    <string name="avoid_spot_hint">Block 30 m around it for this ride</string>
+    <string name="need_precise">Navigation needs your precise location. You can still plan routes.</string>
+    <string name="need_gps">Please turn on GPS in the settings.</string>
+    <string name="nav_failed">Navigation could not be started.</string>
+    <string name="resume_title">Continue your ride?</string>
+    <string name="discard">Discard</string>
+    <string name="still_to_go">%1$s · about %2$s to go</string>
+    <string name="next_stop">Next stop · %1$s</string>
+    <string name="resume_hint">Your location is determined again when you continue.</string>
+    <string name="gpx_unreadable">This GPX file cannot be read.</string>
+    <string name="gpx_in_tours">GPX saved under “Tours”.</string>
+    <string name="wait_for_route">Please wait for GPS and route</string>
+    <string name="same_place">Start and destination are the same. Please choose another place.</string>
+    <string name="check_storage">Check the storage for offline data</string>
+    <string name="no_route">No route found. Are the areas in between downloaded?</string>
+    <string name="already_chosen">Point already chosen</string>
+    <string name="paused_badge">Ⅱ Paused</string>
+    <string name="detail_missing">No detailed map</string>
+    <string name="as_destination">Go here</string>
+    <string name="as_stop">Add stop</string>
+    <string name="road_closed">Road closed · 80 m ahead</string>
+    <string name="road_closed_none">No suitable spot ahead. Press and hold the map to block one.</string>
+    <string name="spot_blocked">Spot blocked</string>
+    <string name="undo">Undo</string>
+    <string name="maps_progress">Maps %1$s/%2$s</string>
+    <string name="track_original">Original track without turn directions</string>
+    <string name="section_number">Section %1$s</string>
+    <string name="track_maps">Download maps for the track (%1$s)</string>
+    <string name="start_track">Follow track</string>
+    <string name="stop">Stop</string>
+    <string name="hold_place">Press and hold the spot you want</string>
+    <string name="calculating">Calculating …</string>
+    <string name="check_route">Check the route</string>
+    <string name="where_to">Where to?</string>
+    <string name="plan_route">Plan a route</string>
+    <string name="open_planner">Open planner</string>
+    <string name="close_planner">Collapse planner</string>
+    <string name="start_ride">Start ride</string>
+    <string name="maybe_shorter">There may be a shorter way · Get data (%1$s)</string>
+    <string name="fill_gaps">Fill offline gaps (%1$s)</string>
+    <string name="swap">Reverse</string>
+    <string name="searching">Searching …</string>
+    <string name="another_loop">Another round trip</string>
+    <string name="length_direction">Length and direction</string>
+    <string name="loop_from_here">Round trip from here</string>
+    <string name="remembered">Remembered</string>
+    <string name="remember">Remember</string>
+    <string name="edit">Edit</string>
+    <string name="simulate">Simulate</string>
+    <string name="start_over">Start over</string>
+    <string name="profile_calculating">Calculating %1$s …</string>
+    <string name="comparing">Comparing other routes …</string>
+    <string name="hint_start">Choose a start or press and hold the map.</string>
+    <string name="hint_destination">Tap the destination or press and hold the map.</string>
+    <string name="same_everywhere">All profiles take the same way here.</string>
+    <string name="get_routing">Download missing routing data (%1$s)</string>
+
+    <!-- Map catalogue -->
+    <string name="maps_ready">Maps are available offline.</string>
+    <string name="remove_title">Remove %1$s?</string>
+    <string name="remove_map_text">Map and search for this area will no longer work offline. You can download it again at any time.</string>
+    <string name="discover">Discover</string>
+    <string name="downloaded">Downloaded</string>
+    <string name="place_in">Place in %1$s</string>
+    <string name="search_town">Search town or country</string>
+    <string name="surroundings_added">Centre and neighbouring areas selected. Data you already have is skipped.</string>
+    <string name="available_offline">Available offline</string>
+    <string name="hide_surroundings">Hide surroundings</string>
+    <string name="load_surroundings">Add surroundings</string>
+    <string name="remove_item">Remove %1$s</string>
+    <string name="is_downloaded">%1$s · downloaded</string>
+    <string name="legacy_map">Greater Wuppertal</string>
+    <string name="legacy_map_about">Earlier download</string>
+    <string name="legacy_map_remove">Remove Greater Wuppertal</string>
+    <string name="no_maps">No maps yet</string>
+    <string name="no_maps_hint">Download your area, and map, search and navigation work without a network.</string>
+    <string name="find_place">Search for a place</string>
+    <string name="catalog_hint">Choose the places you want offline. Surroundings add up to eight neighbouring areas.</string>
+    <string name="chosen_places">Selected</string>
+    <string name="deselect">Deselect %1$s</string>
+    <string name="countries">Countries</string>
+    <string name="no_town">No results. You can pick smaller places directly on the map.</string>
+    <string name="progress_of">%1$s of %2$s · %3$s</string>
+    <string name="clear">Clear</string>
+
+    <!-- Categories -->
+    <string name="what_for">What are you looking for?</string>
+    <string name="clear_choice">Clear selection</string>
+    <string name="category_hint">Café, repair, station …</string>
+    <string name="no_category">There is no category for that. Use the search to find names such as “Alnatura”.</string>
+    <string name="categories">Categories</string>
+    <string name="zoom_closer">Zoom in</string>
+    <string name="incomplete">Incomplete</string>
+    <string name="no_hits">No results</string>
+    <string name="many_hits">120 · zoom in</string>
+    <string name="load_error">Loading failed</string>
+    <string name="hide_pois">Hide POIs</string>
+    <string name="group_bike">For your bike</string>
+    <string name="group_rest">Breaks and overnight stays</string>
+    <string name="group_food">Food and drink</string>
+    <string name="group_shopping">Shopping</string>
+    <string name="group_health">Health</string>
+    <string name="group_transport">Bus, train and car</string>
+    <string name="group_culture">Sights and culture</string>
+    <string name="group_service">Services and education</string>
+    <string name="near_street">near %1$s</string>
+    <string name="poi_bus_stop">Bus stop</string>
+    <string name="poi_bus_station">Bus station</string>
+    <string name="poi_station">Train station</string>
+    <string name="poi_halt">Train stop</string>
+    <string name="poi_tram_stop">Tram stop</string>
+    <string name="poi_subway_entrance">Underground entrance</string>
+    <string name="poi_ferry">Ferry</string>
+    <string name="poi_airport">Airport</string>
+    <string name="poi_bike_shop">Bike shop</string>
+    <string name="poi_bike_parking">Bike parking</string>
+    <string name="poi_repair_station">Repair station</string>
+    <string name="poi_bike_rental">Bike rental</string>
+    <string name="poi_drinking_water">Drinking water</string>
+    <string name="poi_toilets">Toilet</string>
+    <string name="poi_shelter">Shelter</string>
+    <string name="poi_shop">Shop</string>
+    <string name="poi_supermarket">Supermarket</string>
+    <string name="poi_convenience">Convenience store</string>
+    <string name="poi_mall">Shopping centre</string>
+    <string name="poi_furniture">Furniture shop</string>
+    <string name="poi_bakery">Bakery</string>
+    <string name="poi_kiosk">Kiosk</string>
+    <string name="poi_chemist">Drugstore</string>
+    <string name="poi_clothes">Clothes</string>
+    <string name="poi_cafe">Café</string>
+    <string name="poi_restaurant">Restaurant</string>
+    <string name="poi_fast_food">Fast food</string>
+    <string name="poi_ice_cream">Ice cream</string>
+    <string name="poi_bar">Bar</string>
+    <string name="poi_pub">Pub</string>
+    <string name="poi_biergarten">Beer garden</string>
+    <string name="poi_pharmacy">Pharmacy</string>
+    <string name="poi_hospital">Hospital</string>
+    <string name="poi_doctors">Doctor</string>
+    <string name="poi_dentist">Dentist</string>
+    <string name="poi_bank">Bank</string>
+    <string name="poi_atm">Cash machine</string>
+    <string name="poi_post_office">Post office</string>
+    <string name="poi_police">Police</string>
+    <string name="poi_townhall">Town hall</string>
+    <string name="poi_fuel">Petrol station</string>
+    <string name="poi_charging_station">Charging station</string>
+    <string name="poi_parking">Car park</string>
+    <string name="poi_school">School</string>
+    <string name="poi_university">University</string>
+    <string name="poi_kindergarten">Nursery</string>
+    <string name="poi_library">Library</string>
+    <string name="poi_museum">Museum</string>
+    <string name="poi_cinema">Cinema</string>
+    <string name="poi_theatre">Theatre</string>
+    <string name="poi_hotel">Hotel</string>
+    <string name="poi_hostel">Hostel</string>
+    <string name="poi_camp_site">Campsite</string>
+    <string name="poi_attraction">Attraction</string>
+    <string name="poi_viewpoint">Viewpoint</string>
+    <string name="poi_playground">Playground</string>
+    <string name="poi_park">Park</string>
+    <string name="poi_stadium">Stadium</string>
+    <string name="poi_zoo">Zoo</string>
+    <string name="poi_district">District</string>
+    <string name="poi_town">Place</string>
+
+    <!-- Recording and tours -->
+    <string name="rec_paused">Biker · Recording paused</string>
+    <string name="rec_running">Biker · Recording your tour</string>
+    <string name="rec_channel">Tour recording</string>
+    <string name="rec_failed">Recording stopped. Check the storage.</string>
+    <string name="gpx_import">GPX import</string>
+    <string name="no_track">No recorded track</string>
+    <string name="please_wait">Please wait …</string>
+    <string name="file_failed">The file could not be processed. Check GPX and storage.</string>
+    <string name="gpx_saved">GPX saved</string>
+    <string name="rec_need_location">Please allow precise location to record.</string>
+    <string name="turn_on_gps">Please turn on GPS.</string>
+    <string name="tours_gpx">Tours &amp; GPX</string>
+    <string name="rec_title">GPS recording</string>
+    <string name="rec_about">Works without navigation, too. Your tour stays on this device.</string>
+    <string name="rec_start">Start recording</string>
+    <string name="rec_state_paused">Paused</string>
+    <string name="rec_state_running">Recording</string>
+    <string name="gpx_open">Open GPX</string>
+    <string name="gpx_export">Route as GPX</string>
+    <string name="file_route">Biker route</string>
+    <string name="file_tour">Biker tour</string>
+    <string name="saved_tours">Saved tours</string>
+    <string name="saved_tours_hint">Recordings and imported tracks appear here.</string>
+    <string name="unreadable">Unreadable</string>
+    <string name="tour_loading">Loading tour …</string>
+    <string name="delete_tour">Delete tour</string>
+    <string name="delete_tour_title">Delete tour?</string>
+    <string name="delete_tour_text">%1$s will be removed from this device.</string>
+    <string name="this_tour">This tour</string>
+    <string name="delete_failed">Deleting failed.</string>
+    <string name="date_pattern">d MMM yyyy</string>
+    <string name="date_time_pattern">d MMM yyyy HH:mm</string>
+    <string name="nearby_hint">Search name or type</string>
+    <string name="distance_from_gps">Straight line from GPS position · up to 30 km</string>
+    <string name="distance_from_centre">Straight line from map centre · up to 30 km</string>
+    <string name="all_on_map">All on the map</string>
+    <string name="some_unreadable">Some map data could not be read.</string>
+    <string name="places_failed">Places could not be loaded.</string>
+    <string name="searching_maps">Searching offline maps …</string>
+    <string name="nothing_nearby">No matching places found in your maps.</string>
+    <string name="add_as_stop">Add as a stop</string>
+    <string name="bike_stops">Nearest bike services</string>
+    <string name="more_nearby">More nearby</string>
+
+    <!-- Route colours and comparison -->
+    <string name="traffic">Traffic</string>
+    <string name="surface">Surface</string>
+    <string name="gradient">Gradient</string>
+    <string name="grade_steep" formatted="false">Steep, 8% and up</string>
+    <string name="grade_up">Slightly uphill</string>
+    <string name="grade_down">Downhill</string>
+    <string name="grade_flat">Flat</string>
+    <string name="no_details">There are no details for this route.</string>
+    <string name="like_profile">Same way as %1$s</string>
+    <string name="part_percent">%1$s %2$s percent</string>
+    <string name="minutes">%1$s min</string>
+    <string name="hours">%1$s h</string>
+    <string name="hours_minutes">%1$s h %2$s min</string>
+    <string name="quiet_share">%1$s%% quiet</string>
+    <string name="cycle_share">%1$s%% cycle paths</string>
+    <string name="main_road_length">%1$s main road</string>
+    <string name="percent">%1$s%%</string>
+    <string name="less_main_road">%1$s less main road</string>
+    <string name="more_main_road">%1$s more main road</string>
+    <string name="less_climb">%1$s less climb</string>
+    <string name="more_climb">%1$s more climb</string>
+    <string name="less_gravel">%1$s less unpaved</string>
+    <string name="more_gravel">%1$s more unpaved</string>
+    <string name="shorter">%1$s shorter</string>
+    <string name="longer">%1$s longer</string>
+    <string name="minutes_at_power">%1$s min at %2$s W</string>
+    <string name="similar_time">Similar riding time</string>
+    <string name="surface_paved">Asphalt / paved</string>
+    <string name="surface_stones">Cobbles / setts</string>
+    <string name="surface_gravel">Gravel / unpaved</string>
+    <string name="surface_other">Other</string>
+    <string name="surface_unknown">Unknown</string>
+    <string name="comfort_path">Cycle path / car-free</string>
+    <string name="comfort_quiet">Quiet road</string>
+    <string name="comfort_mixed">Some traffic</string>
+    <string name="comfort_busy">Busy road</string>
+
+    <!-- Maps along the route -->
+    <string name="routing_missing">Routing data missing</string>
+    <string name="route_maps">Maps for the route</string>
+    <string name="about_mb">About %1$s MB</string>
+    <string name="about_mb_routing">About %1$s MB of routing data</string>
+    <string name="straight_line">Selected along a straight line. The actual route may differ.</string>
+    <string name="batch_of">First %1$s of %2$s areas. Confirm further packages one by one.</string>
+    <string name="batch_failed">Download interrupted. Finished areas are kept.</string>
+
+    <!-- Profiles and bikes -->
+    <string name="profile_everyday">Everyday</string>
+    <string name="profile_everyday_about">Prefers cycle paths and bicycle streets</string>
+    <string name="profile_direct">Fast</string>
+    <string name="profile_direct_about">Short riding time on paved ways</string>
+    <string name="profile_relaxed">Relaxed</string>
+    <string name="profile_relaxed_about">Quiet paths, few climbs and little traffic</string>
+    <string name="profile_sport">Sporty</string>
+    <string name="profile_sport_about">Smooth surface, climbs allowed · 165 W</string>
+    <string name="bike_city">City &amp; touring</string>
+    <string name="bike_city_about">Balanced</string>
+    <string name="bike_ebike">E-bike</string>
+    <string name="bike_ebike_about">Faster uphill, no stairs</string>
+    <string name="bike_road">Road bike</string>
+    <string name="bike_road_about">Smooth surfaces only</string>
+    <string name="bike_gravel">Gravel &amp; MTB</string>
+    <string name="bike_gravel_about">Unpaved ways welcome</string>
+    <string name="bike_cargo">Cargo &amp; trailer</string>
+    <string name="bike_cargo_about">Heavily loaded, no stairs</string>
+    <string name="start">Start</string>
+    <string name="height_profile">"Elevation   ↑ %1$s m    ↓ %2$s m"</string>
+    <string name="above_sea">%1$s m a.s.l.</string>
+    <string name="heights_missing">Elevation data incomplete</string>
+    <string name="ways_surface">Ways and surface</string>
+    <string name="way_kinds">%1$s cycle paths and bicycle streets\n%2$s main roads</string>
+    <string name="stairs_push">%1$s · push or carry for %2$s</string>
+    <string name="wishes_used">Preferred points used · %1$s</string>
+    <string name="route_profile">Route profile</string>
+    <string name="my_bike">My bike</string>
+    <string name="same_course">Same course as %1$s</string>
+    <string name="route_pending">Calculating …</string>
+    <string name="times_for">Times for %1$s at %2$s W, Sporty at %3$s W, adjusted to your pace.</string>
+    <string name="before_change">Values from before you changed your preferences</string>
+    <string name="avoid_always">Avoid with every profile</string>
+    <string name="stairs_title">Stairs</string>
+    <string name="steep_climbs">Steep climbs</string>
+    <string name="rough_ways">Cobbles and rough ways</string>
+    <string name="main_roads">Main roads</string>
+    <string name="hide_expert">Hide own sections and learning</string>
+    <string name="show_expert">Own sections, map points and learning</string>
+    <string name="my_sections">My sections</string>
+    <string name="my_sections_hint">To select one, open “Edit” on a planned route. Tap a section to view or change it.</string>
+    <string name="avoid">Avoid</string>
+    <string name="prefer">Prefer</string>
+    <string name="learn">Learn from rides</string>
+    <string name="learn_hint">Asks when you leave the route in the same place on four or more rides. Only short pieces of planned route and counters are kept, on this device. Turning it off deletes suggestions; confirmed sections stay.</string>
+    <string name="my_points">Personal map points</string>
+    <string name="my_points_hint" formatted="false">Up to five suitable preferred points may add a detour of up to 20% in total. Routes keep 45 m away from avoided spots where possible.</string>
+    <string name="remove_point">Remove map point</string>
+    <string name="recalculate">Recalculate</string>
+    <string name="apply">Apply</string>
+
+    <!-- Section editor -->
+    <string name="tap_line">Tap the blue line</string>
+    <string name="section_range">Choose a section between 30 m and 3 km</string>
+    <string name="edit_route">Edit route</string>
+    <string name="section_length">Section · %1$s</string>
+    <string name="tap_end">Tap the end on the blue line</string>
+    <string name="edit_hint">Drag the blue line onto a road, or tap two points on the line.</string>
+    <string name="reset">Reset</string>
+    <string name="show_details">Gradient and surface</string>
+    <string name="details_legend" formatted="false">Red from +6% · Turquoise from −6% · Dashed yellow for cobbles and unpaved ways</string>
+    <string name="saved_section">Saved section</string>
+    <string name="both_ways">· both directions</string>
+
+    <!-- Settings -->
+    <string name="open_tts">Open text-to-speech in the Android settings</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_failed">Backup failed. Check the location.</string>
+    <string name="backup_unreadable">This is not a readable Biker backup.</string>
+    <string name="restore_title">Restore backup?</string>
+    <string name="restore_text">Saved places are added. Routes, history, preferences and settings are replaced. Maps and tours stay as they are.</string>
+    <string name="restore">Restore</string>
+    <string name="restore_failed">The backup could not be restored.</string>
+    <string name="avoid_stairs">Avoid stairs</string>
+    <string name="avoid_stairs_hint">Routes use stairs only when there is no other way.</string>
+    <string name="pace_same">Your pace: as estimated</string>
+    <string name="pace_slower">Your pace: %1$s%% more time than estimated</string>
+    <string name="pace_faster">Your pace: %1$s%% less time than estimated</string>
+    <string name="pace_hint">Biker learns it from your rides and adjusts the arrival time. Only this one number is stored.</string>
+    <string name="pace_reset">Reset pace</string>
+    <string name="next_ride">applies from the next ride</string>
+    <string name="language_title">Language</string>
+    <string name="language_auto">Same as phone</string>
+    <string name="language_hint">Also used for spoken directions.</string>
+    <string name="display">Display</string>
+    <string name="automatic">Automatic</string>
+    <string name="day">Day</string>
+    <string name="night">Night</string>
+    <string name="keep_on">Keep on while navigating</string>
+    <string name="keep_on_hint">Pauses and arrival release it again.</string>
+    <string name="dim">Dim on long stretches</string>
+    <string name="dim_hint">It brightens before turns and when touched. In sunlight it stays bright.</string>
+    <string name="map_riding">Map while riding</string>
+    <string name="north_up_hint">Otherwise the map turns with your direction.</string>
+    <string name="recenter">Return to your position after moving the map</string>
+    <string name="never">Never</string>
+    <string name="after_seconds">After %1$s s</string>
+    <string name="cues">Cues while riding</string>
+    <string name="vibration">Vibration</string>
+    <string name="vibration_hint">Left one long, right two short. Turning around and roundabouts three.</string>
+    <string name="voice">Voice</string>
+    <string name="voice_hint">Spoken directions use the English offline voice of Android.</string>
+    <string name="check">Check</string>
+    <string name="battery">Battery</string>
+    <string name="battery_saver">Battery saver</string>
+    <string name="battery_hint">Position every 1–4 seconds, depending on speed, GPS and the next turn.</string>
+    <string name="backup">Backup</string>
+    <string name="backup_hint">Places, routes, preferences and your pace in one file. Export tours one by one as GPX.</string>
+    <string name="file_backup">Biker backup</string>
+    <string name="privacy">Everything stays on this device. Biker needs a network only to download maps.\n© OpenStreetMap · ODbL · OpenFreeMap · © OpenMapTiles · GeoNames · BRouter</string>
+
+    <!-- Simulation -->
+    <string name="sim_straight">Going straight instead of turning</string>
+    <string name="sim_offset">GPS offset · 18 m</string>
+    <string name="sim_rerouting">Finding a new route …</string>
+    <string name="sim_none">No deviation detected</string>
+    <string name="sim_end">End of the route</string>
+    <string name="sim_no_route">No new route found</string>
+    <string name="sim_rerouted">New route found</string>
+    <string name="simulation">Simulation</string>
+    <string name="restart">Restart</string>
+    <string name="sim_back">Back to route</string>
+    <string name="sim_tests">Tests</string>
+    <string name="sim_menu">Test the simulation</string>
+    <string name="sim_no_turn">No turn before the next stop or destination.</string>
+    <string name="sim_about">18 km/h, without GPS or recording. The speed only changes playback.</string>
+    <string name="sim_next">To the next turn</string>
+    <string name="sim_miss">Miss the turn</string>
+    <string name="sim_test_offset">Test a GPS offset</string>
+    <string name="sim_again">Start from the beginning</string>
+
+    <!-- Stops -->
+    <string name="stops_title">Stops</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="stops_hint">Where would you like to stop on the way?</string>
+    <string name="stops_search">Search address, place or POI</string>
+    <string name="pick_on_map">Pick on the map</string>
+
+    <!-- Welcome -->
+    <string name="welcome">Welcome to Biker</string>
+    <string name="welcome_about">Bike navigation that works without a network, an account or tracking.</string>
+    <string name="welcome_map">All it needs is one download of the map around you.</string>
+    <string name="and_surroundings">%1$s and surroundings</string>
+    <string name="welcome_size">About %1$s MB · best over Wi-Fi</string>
+    <string name="load_map">Download map</string>
+    <string name="other_place">Another place</string>
+
+    <!-- Amounts -->
+    <plurals name="stairs">
+        <item quantity="one">%1$s staircase</item>
+        <item quantity="other">%1$s staircases</item>
+    </plurals>
+    <plurals name="areas_size">
+        <item quantity="one">%1$s area · about %2$s MB</item>
+        <item quantity="other">%1$s areas · about %2$s MB</item>
+    </plurals>
+    <plurals name="with_surroundings">
+        <item quantity="one">With surroundings · %1$s more</item>
+        <item quantity="other">With surroundings · %1$s more</item>
+    </plurals>
+    <plurals name="shaping_points">
+        <item quantity="one">%1$s shaping point</item>
+        <item quantity="other">%1$s shaping points</item>
+    </plurals>
+    <plurals name="stops">
+        <item quantity="one">%1$s stop</item>
+        <item quantity="other">%1$s stops</item>
+    </plurals>
+    <plurals name="track_sections">
+        <item quantity="one">%1$s section · open it to follow it</item>
+        <item quantity="other">%1$s sections · open one to follow it</item>
+    </plurals>
+    <plurals name="areas_missing">
+        <item quantity="one">%1$s area is still missing. Check connection and storage.</item>
+        <item quantity="other">%1$s areas are still missing. Check connection and storage.</item>
+    </plurals>
+    <plurals name="suggestion_rides">
+        <item quantity="one">Suggestion · %1$s ride</item>
+        <item quantity="other">Suggestion · %1$s rides</item>
+    </plurals>
+    <plurals name="ask_avoid">
+        <item quantity="one">On %1$s ride · Avoid this section?</item>
+        <item quantity="other">On %1$s rides · Avoid this section?</item>
+    </plurals>
+    <plurals name="ask_prefer">
+        <item quantity="one">On %1$s ride · Prefer this section?</item>
+        <item quantity="other">On %1$s rides · Prefer this section?</item>
+    </plurals>
+
+    <!-- Whole sentences, because ordinal numbers follow no pattern. -->
+    <string-array name="roundabout_exits">
+        <item>At the roundabout, take the first exit</item>
+        <item>At the roundabout, take the second exit</item>
+        <item>At the roundabout, take the third exit</item>
+        <item>At the roundabout, take the fourth exit</item>
+        <item>At the roundabout, take the fifth exit</item>
+        <item>At the roundabout, take the sixth exit</item>
+        <item>At the roundabout, take the seventh exit</item>
+        <item>At the roundabout, take the eighth exit</item>
+    </string-array>
+
+    <!-- What riders type, and the OpenStreetMap classes they mean by it. The words differ per language. -->
+    <string-array name="category_words" tools:ignore="InconsistentArrays">
+        <item>wc=toilets</item>
+        <item>restroom=toilets</item>
+        <item>bathroom=toilets</item>
+        <item>loo=toilets</item>
+        <item>repair=bicycle_repair_station,bicycle</item>
+        <item>workshop=bicycle,bicycle_repair_station</item>
+        <item>pump=bicycle_repair_station</item>
+        <item>air=bicycle_repair_station</item>
+        <item>fountain=drinking_water</item>
+        <item>hut=shelter</item>
+        <item>takeaway=fast_food</item>
+        <item>snack=fast_food,kiosk</item>
+        <item>camping=camp_site</item>
+        <item>tent=camp_site</item>
+        <item>sleep=hotel,hostel,camp_site</item>
+        <item>bus=bus_stop</item>
+        <item>railway=station</item>
+        <item>subway=subway_entrance</item>
+        <item>metro=subway_entrance</item>
+        <item>atm=atm</item>
+        <item>money=atm,bank</item>
+        <item>cash=atm,bank</item>
+        <item>gas=fuel</item>
+        <item>grocery=supermarket,convenience</item>
+        <item>groceries=supermarket,convenience</item>
+        <item>chemist=pharmacy,chemist</item>
+        <item>beer=biergarten,pub</item>
+        <item>parking=bicycle_parking,parking</item>
+        <item>coffee=cafe</item>
+    </string-array>
+</resources>

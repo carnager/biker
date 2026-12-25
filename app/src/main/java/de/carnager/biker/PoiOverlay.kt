@@ -33,7 +33,7 @@ internal fun PoiOverlay(map:MapLibreMap,index:Lazy<Addresses>,category:String?,c
         fun render(values:List<Address>) {
             val features=values.map { value ->
                 Feature.fromGeometry(Point.fromLngLat(value.position.lon,value.position.lat)).apply {
-                    addStringProperty("title",value.label.removePrefix("$category · "))
+                    addStringProperty("title",value.label.removePrefix("${categoryTitle(category)} · "))
                 }
             }
             map.style?.getSourceAs<GeoJsonSource>("places")?.setGeoJson(FeatureCollection.fromFeatures(features))
@@ -69,10 +69,10 @@ internal fun PoiOverlay(map:MapLibreMap,index:Lazy<Addresses>,category:String?,c
         LaunchedEffect(map,window,category,index) {
             val view=window ?: return@LaunchedEffect
             if(view.zoom<12) {
-                status="Näher zoomen"
+                status=str(R.string.zoom_closer)
                 points=emptyList()
             } else {
-                status="Suche …"
+                status=str(R.string.searching)
                 delay(160)
                 val box=view.corners
                 val south=box.minOf { it.lat }
@@ -88,13 +88,13 @@ internal fun PoiOverlay(map:MapLibreMap,index:Lazy<Addresses>,category:String?,c
                     }
                     points=result.others
                     status=when {
-                        result.incomplete -> "Unvollständig"
-                        points.isEmpty() -> "Keine Treffer"
-                        points.size>=120 -> "120 · näher zoomen"
+                        result.incomplete -> str(R.string.incomplete)
+                        points.isEmpty() -> str(R.string.no_hits)
+                        points.size>=120 -> str(R.string.many_hits)
                         else -> points.size.toString()
                     }
                 } catch(e:CancellationException) { throw e }
-                catch(_:Exception) { points=emptyList(); status="Ladefehler" }
+                catch(_:Exception) { points=emptyList(); status=str(R.string.load_error) }
             }
             render(points)
         }
@@ -109,12 +109,12 @@ internal fun PoiOverlay(map:MapLibreMap,index:Lazy<Addresses>,category:String?,c
                     Glyph(if(category==null) Symbol.Pin else symbolFor(category),18.dp)
                     Spacer(Modifier.width(7.dp))
                     Column {
-                        Text(category ?: "POIs",maxLines=1,fontSize=14.sp)
+                        Text(category?.let(::categoryTitle) ?: "POIs",maxLines=1,fontSize=14.sp)
                         if(category!=null && status.isNotEmpty()) Text(status,fontSize=11.sp,lineHeight=13.sp)
                     }
                 }
                 if(category!=null) IconButton(onClick={onChange(null)},
-                    modifier=Modifier.semantics { contentDescription="POIs ausblenden" }) { Glyph(Symbol.Close,18.dp) }
+                    modifier=Modifier.semantics { contentDescription=str(R.string.hide_pois) }) { Glyph(Symbol.Close,18.dp) }
             }
         }
         if(picker) CategoryPicker(category,{picker=false}) { picker=false;onChange(it) }

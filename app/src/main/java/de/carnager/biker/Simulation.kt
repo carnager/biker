@@ -82,7 +82,7 @@ internal class Simulation(val original:Ride) {
         if(skip) {
             miss=at
             heldCourse=point(at-12).bearingTo(point(at))
-            status="Geradeaus statt abbiegen"
+            status=str(R.string.sim_straight)
         }
         seek(max(distance,at-if(skip) 15.0 else 55.0))
         paused=false
@@ -91,7 +91,7 @@ internal class Simulation(val original:Ride) {
     fun drift() {
         if(!canTest) return
         drift=6
-        status="GPS-Versatz · 18 m"
+        status=str(R.string.sim_offset)
         paused=false
     }
 
@@ -118,11 +118,11 @@ internal class Simulation(val original:Ride) {
         ride=ride.copy(fix=fix,guidance=guidance,visited=nav.visited,fraction=nav.fraction,
             metrics=Metrics(ridden,(ridden*200).toLong(),ride.route.terrain?.climb?.times(nav.fraction)))
         when {
-            guidance.arrived -> { paused=true; status="Ziel erreicht" }
-            guidance.needsRoads -> fail("Routingdaten fehlen")
-            guidance.reroute -> status="Neue Route wird berechnet …"
-            off && distance-at>140 -> fail("Keine Abweichung erkannt")
-            at==null && distance>lengths.last()+25 -> fail("Ende der Strecke")
+            guidance.arrived -> { paused=true; status=str(R.string.arrived) }
+            guidance.needsRoads -> fail(str(R.string.routing_missing))
+            guidance.reroute -> status=str(R.string.sim_rerouting)
+            off && distance-at>140 -> fail(str(R.string.sim_none))
+            at==null && distance>lengths.last()+25 -> fail(str(R.string.sim_end))
         }
     }
 
@@ -150,7 +150,7 @@ internal class Simulation(val original:Ride) {
 
     fun rerouted(path:Route?) {
         if(!needsRoute) return
-        if(path==null) { fail("Keine neue Route gefunden"); return }
+        if(path==null) { fail(str(R.string.sim_no_route)); return }
         completedMeters+=distance
         ride=ride.copy(route=path,visited=0)
         lengths=lengths(path)
@@ -160,7 +160,7 @@ internal class Simulation(val original:Ride) {
         distance=0.0
         drift=0
         miss=null
-        status="Route neu berechnet"
+        status=str(R.string.sim_rerouted)
         statusUntil=clock+12000
         sample()
     }

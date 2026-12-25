@@ -82,7 +82,7 @@ internal fun Terrain.details():List<DetailSpan> = buildList {
         val span=heights[end].distance-heights[i].distance
         val grade=((heights[end].meters-heights[i].meters)*100/span.coerceAtLeast(1.0)).roundToInt()
         if(span>=45 && abs(grade)>=6)
-            add(DetailSpan(i,end,(if(grade>0) "+" else "")+"$grade %",if(grade>0) "climb" else "descent"))
+            add(DetailSpan(i,end,str(R.string.percent,(if(grade>0) "+" else "")+grade),if(grade>0) "climb" else "descent"))
         i=end
     }
 }

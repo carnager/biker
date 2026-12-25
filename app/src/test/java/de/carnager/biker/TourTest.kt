@@ -6,7 +6,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import com.wdtinc.mapbox_vector_tile.VectorTile.Tile as Vector
 
-class TourTest {
+class TourTest : GermanTest() {
     private val a=Position(7.12,51.26)
     private val b=Position(7.121,51.26)
     private val c=Position(7.155,51.26)

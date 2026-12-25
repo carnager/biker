@@ -21,7 +21,7 @@ import kotlinx.coroutines.*
 import java.util.Locale
 
 internal fun countryName(code:String) =
-    Locale.Builder().setRegion(code).build().getDisplayCountry(Locale.GERMAN).ifBlank { code }
+    Locale.Builder().setRegion(code).build().getDisplayCountry(Lang.locale).ifBlank { code }
 
 // Two towns may share the same map tile but require different routing squares.
 internal fun Coverage.catalogPlan(places:List<Place>):List<Pair<Place,Area>> {
@@ -36,7 +36,7 @@ internal fun Coverage.catalogPlan(places:List<Place>):List<Pair<Place,Area>> {
 }
 
 internal fun Tile.neighbors(): List<Pair<String,Tile>> {
-    val directions = listOf("Nordwest","Nord","Nordost","West","","Ost","Südwest","Süd","Südost")
+    val directions = compass().let { listOf(it[7],it[0],it[1],it[6],"",it[2],it[5],it[4],it[3]) }
     return directions.mapIndexedNotNull { i, label ->
         val row = y + i/3 - 1
         if (label.isBlank() || row !in 0..2047) null
@@ -120,21 +120,21 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
     LaunchedEffect(finished) {
         val outcome=finished ?: return@LaunchedEffect
         failed=outcome.failed.filter { coverage.missing(it.position)!=null }.toSet()
-        notice=if(failed.isEmpty()) "Karten sind offline verfügbar." else "Download fehlgeschlagen. Verbindung und Speicher prüfen."
+        notice=if(failed.isEmpty()) str(R.string.maps_ready) else str(R.string.download_error_check)
         if(failed.isEmpty()) { page=1;query="";country=null }
     }
     // No tile stands for the older combined Wuppertal download.
     var deleting by remember { mutableStateOf<Pair<String,Tile?>?>(null) }
     deleting?.let { (name,tile) ->
-        Confirm("$name entfernen?","Karte und Suche für dieses Gebiet sind dann offline nicht mehr verfügbar. Du kannst es jederzeit neu laden.",
-            "Entfernen",{deleting=null}) {
+        Confirm(str(R.string.remove_title,name),str(R.string.remove_map_text),
+            str(R.string.remove),{deleting=null}) {
             deleting=null
             remove(tile)
             if(tile!=null) { if(expanded==tile.id) expanded=null; centers.edit { remove(tile.id) } }
             sync();notice=""
         }
     }
-    Page("Offline-Karten",dismiss,back={
+    Page(str(R.string.offline_maps),dismiss,back={
         when {
             query.isNotEmpty() -> query=""
             country!=null && page==0 -> country=null
@@ -143,21 +143,21 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
     }) {
         val focus=LocalFocusManager.current
         PrimaryTabRow(selectedTabIndex=page,containerColor=bikerColors.surface) {
-            listOf("Entdecken","Geladen").forEachIndexed { i,title ->
+            listOf(str(R.string.discover),str(R.string.downloaded)).forEachIndexed { i,title ->
                 Tab(selected=page==i,enabled=!running,onClick={page=i; query=""; focus.clearFocus()},text={Text(title)})
             }
         }
-        if(page==0 && !running) SearchField(query,{query=it},country?.let { "Ort in ${countryName(it)}" } ?: "Stadt oder Land suchen",
+        if(page==0 && !running) SearchField(query,{query=it},country?.let { str(R.string.place_in,countryName(it)) } ?: str(R.string.search_town),
             Modifier.padding(start=20.dp,end=20.dp,top=12.dp,bottom=4.dp))
         @Composable fun Surroundings(place:Place) {
             val combined=remember(coverage,selected,place) { coverage.addSurroundings(selected,place) }
             val additional=remember(coverage,combined) { coverage.catalogPlan(combined).size }-plan.size
             if(additional>0) Row(Modifier.padding(start=74.dp,bottom=4.dp)) {
-                Choice("Mit Umgebung · $additional weitere",false,Symbol.Plus) {
+                Choice(count(R.plurals.with_surroundings,additional),false,Symbol.Plus) {
                     focus.clearFocus()
                     selected=combined
                     failed=emptySet()
-                    notice="Zentrum und Nachbargebiete ausgewählt. Bereits geladene Daten werden übersprungen."
+                    notice=str(R.string.surroundings_added)
                 }
             }
         }
@@ -167,9 +167,9 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
                     items(coverage.tiles.toList().sortedWith(compareBy({ it!=nearest },{ saved(it).name }))) { tile ->
                         val place=saved(tile)
                         val open=expanded==tile.id
-                        Entry(place.name,"Offline verfügbar",Symbol.Map,click={ open(place.position) }) {
-                            IconAction(if(open) Symbol.Up else Symbol.Plus,if(open) "Umgebung ausblenden" else "Umgebung laden") { expanded=if(open) null else tile.id }
-                            IconAction(Symbol.Trash,"${place.name} entfernen",bikerColors.onSurfaceVariant) { deleting=place.name to tile }
+                        Entry(place.name,str(R.string.available_offline),Symbol.Map,click={ open(place.position) }) {
+                            IconAction(if(open) Symbol.Up else Symbol.Plus,if(open) str(R.string.hide_surroundings) else str(R.string.load_surroundings)) { expanded=if(open) null else tile.id }
+                            IconAction(Symbol.Trash,str(R.string.remove_item,place.name),bikerColors.onSurfaceVariant) { deleting=place.name to tile }
                         }
                         if(open) {
                             Surroundings(place)
@@ -177,7 +177,7 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
                                 val area=coverage.missing(neighbor.center)
                                 val name=towns?.label(neighbor).orEmpty().ifBlank { neighbor.center.coordinates() }
                                 val checked=area==null || selected.any { coverage.missing(it.position)?.id==area.id }
-                                Entry(name,if(area==null) "$direction · geladen" else direction,modifier=Modifier.padding(start=54.dp),
+                                Entry(name,if(area==null) str(R.string.is_downloaded,direction) else direction,modifier=Modifier.padding(start=54.dp),
                                     enabled=area!=null,click={ toggle(Place(neighbor.center,name)) }) {
                                     Checkbox(checked,null,Modifier.padding(end=12.dp),enabled=area!=null)
                                 }
@@ -185,32 +185,32 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
                         }
                     }
                     if(coverage.legacy) item {
-                        Entry("Wuppertal erweitert","Früherer Download",Symbol.Map,click={ open(Position(7.15,51.266)) }) {
-                            IconAction(Symbol.Trash,"Wuppertal erweitert entfernen",bikerColors.onSurfaceVariant) {
-                                deleting="Wuppertal erweitert" to null
+                        Entry(str(R.string.legacy_map),str(R.string.legacy_map_about),Symbol.Map,click={ open(Position(7.15,51.266)) }) {
+                            IconAction(Symbol.Trash,str(R.string.legacy_map_remove),bikerColors.onSurfaceVariant) {
+                                deleting=str(R.string.legacy_map) to null
                             }
                         }
                     }
                     if(!coverage.legacy && coverage.tiles.isEmpty()) item {
-                        Empty(Symbol.Map,"Noch keine Karten","Lade deine Umgebung, dann funktionieren Karte, Suche und Navigation ohne Netz.") {
-                            Button(onClick={ page=0 }) { Text("Ort suchen") }
+                        Empty(Symbol.Map,str(R.string.no_maps),str(R.string.no_maps_hint)) {
+                            Button(onClick={ page=0 }) { Text(str(R.string.find_place)) }
                         }
                     }
                 } else {
                     val picked=(query.isBlank() && country==null) || running || failed.isNotEmpty()
                     if(query.isBlank() && country==null && !running) item {
                         Column(Modifier.padding(horizontal=8.dp)) { CurrentPosition { open(it) } }
-                        if(selected.isEmpty()) Text("Wähle Orte, die du offline nutzen willst. Mit Umgebung kommen bis zu acht Nachbargebiete dazu.",
+                        if(selected.isEmpty()) Text(str(R.string.catalog_hint),
                             Modifier.padding(horizontal=20.dp),fontSize=14.sp,lineHeight=20.sp,color=bikerColors.onSurfaceVariant)
                     }
                     if(country!=null && !running) item {
                         Row(Modifier.padding(horizontal=20.dp)) { Choice(countryName(country!!),true,remove=true) { country=null;query="" } }
                     }
                     if(picked && selected.isNotEmpty()) {
-                        if(!running) item { Heading("Ausgewählt",Modifier.padding(start=20.dp,top=14.dp,bottom=4.dp)) }
+                        if(!running) item { Heading(str(R.string.chosen_places),Modifier.padding(start=20.dp,top=14.dp,bottom=4.dp)) }
                         items(selected) { place ->
-                            Entry(place.name,if(place in failed) "Download fehlgeschlagen" else null,Symbol.Map) {
-                                if(!running) IconAction(Symbol.Close,"${place.name} abwählen",bikerColors.onSurfaceVariant) { toggle(place) }
+                            Entry(place.name,if(place in failed) str(R.string.download_error) else null,Symbol.Map) {
+                                if(!running) IconAction(Symbol.Close,str(R.string.deselect,place.name),bikerColors.onSurfaceVariant) { toggle(place) }
                             }
                         }
                     }
@@ -223,22 +223,22 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
                         items(matches) { town ->
                             val area=coverage.missing(town.point)
                             val checked=area!=null && selected.any { coverage.missing(it.position)?.id==area.id }
-                            Entry(town.name,if(area==null) "Offline verfügbar" else if(country==null) countryName(town.country) else null,Symbol.Map,
+                            Entry(town.name,if(area==null) str(R.string.available_offline) else if(country==null) countryName(town.country) else null,Symbol.Map,
                                 click={ focus.clearFocus();toggle(Place(town.point,town.name)) }) {
-                                if(area==null) Text("Öffnen",Modifier.padding(end=12.dp),color=accent,fontWeight=FontWeight.SemiBold,fontSize=14.sp)
+                                if(area==null) Text(str(R.string.open),Modifier.padding(end=12.dp),color=accent,fontWeight=FontWeight.SemiBold,fontSize=14.sp)
                                 else Checkbox(checked,null,Modifier.padding(end=12.dp))
                             }
                             if(query.isNotBlank() || checked) Surroundings(Place(town.point,town.name))
                         }
                         if(country==null && query.isBlank() && countries.isNotEmpty()) {
                             val near=listOf(Locale.getDefault().country,"DE","AT","CH").distinct().mapNotNull { code -> countries.find { it.first==code } }
-                            item { Heading("Länder",Modifier.padding(start=20.dp,top=14.dp,bottom=4.dp)) }
+                            item { Heading(str(R.string.countries),Modifier.padding(start=20.dp,top=14.dp,bottom=4.dp)) }
                             items(near+(countries-near.toSet())) { (code,name) ->
                                 CountryRow(code,name) { country=code;focus.clearFocus() }
                             }
                         }
                         if(towns!=null && matches.isEmpty() && query.length>=2 && (country!=null || countriesFound.isEmpty())) item {
-                            Text("Kein Treffer. Kleinere Orte kannst du direkt auf der Karte auswählen.",
+                            Text(str(R.string.no_town),
                                 Modifier.padding(20.dp),color=bikerColors.onSurfaceVariant)
                         }
                     }
@@ -250,23 +250,23 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 if(running) {
                     state?.let { s ->
-                        Text("${s.done+1} von ${s.total} · ${s.current}",fontWeight=FontWeight.SemiBold)
+                        Text(str(R.string.progress_of,s.done+1,s.total,s.current),fontWeight=FontWeight.SemiBold)
                         LinearProgressIndicator({ s.done.toFloat()/s.total.coerceAtLeast(1) },Modifier.fillMaxWidth())
                         if(s.detail.isNotEmpty()) Text(s.detail,fontSize=13.sp,color=bikerColors.onSurfaceVariant)
                     }
                     Row(verticalAlignment=Alignment.CenterVertically) {
-                        Text("Läuft im Hintergrund weiter.",Modifier.weight(1f),fontSize=13.sp,color=bikerColors.onSurfaceVariant)
-                        TextButton(onClick={Downloads.cancel(context)}) {Text("Abbrechen")}
+                        Text(str(R.string.download_background),Modifier.weight(1f),fontSize=13.sp,color=bikerColors.onSurfaceVariant)
+                        TextButton(onClick={Downloads.cancel(context)}) {Text(str(R.string.cancel))}
                     }
                 } else {
                     val mb=plan.map { it.second }.typicalMegabytes()
                     Row(verticalAlignment=Alignment.CenterVertically) {
-                        Text("${plan.size} ${if(plan.size==1) "Gebiet" else "Gebiete"} · etwa $mb MB",Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
-                        TextButton(onClick={ selected=arrayListOf();failed=emptySet();notice="" }) { Text("Leeren") }
+                        Text(count(R.plurals.areas_size,plan.size,mb),Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
+                        TextButton(onClick={ selected=arrayListOf();failed=emptySet();notice="" }) { Text(str(R.string.clear)) }
                     }
                     Button(onClick={focus.clearFocus();notice="";page=0;Downloads.start(context,plan.map { it.first })},
                         modifier=Modifier.fillMaxWidth().heightIn(min=50.dp)) {
-                        Glyph(Symbol.Import,19.dp); Spacer(Modifier.width(8.dp)); Text("Herunterladen")
+                        Glyph(Symbol.Import,19.dp); Spacer(Modifier.width(8.dp)); Text(str(R.string.download))
                     }
                 }
             }

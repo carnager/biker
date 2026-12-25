@@ -1,18 +1,22 @@
 package de.carnager.biker
 
+import androidx.annotation.StringRes
 import btools.router.OsmTrack
 import btools.router.wayTags
 import kotlin.math.*
 
-enum class SurfaceKind(val title: String) {
-    PAVED("Asphalt / befestigt"), STONES("Pflaster"), GRAVEL("Schotter / Natur"), OTHER("Sonstige"), UNKNOWN("Unbekannt")
+enum class SurfaceKind(@param:StringRes private val label: Int) {
+    PAVED(R.string.surface_paved), STONES(R.string.surface_stones), GRAVEL(R.string.surface_gravel),
+    OTHER(R.string.surface_other), UNKNOWN(R.string.surface_unknown);
+    val title get() = str(label)
 }
 
 // How it feels to ride there. Based on mapped road type, cycle infrastructure
 // and the traffic estimate that BRouter derives from OSM.
-enum class Comfort(val title:String,val color:String) {
-    PATH("Radweg / autofrei","#0f9d6b"), QUIET("Ruhige Straße","#7dbb3c"),
-    MIXED("Mäßiger Verkehr","#f0a11c"), BUSY("Viel Verkehr","#d43d2f")
+enum class Comfort(@param:StringRes private val label:Int,val color:String) {
+    PATH(R.string.comfort_path,"#0f9d6b"), QUIET(R.string.comfort_quiet,"#7dbb3c"),
+    MIXED(R.string.comfort_mixed,"#f0a11c"), BUSY(R.string.comfort_busy,"#d43d2f");
+    val title get()=str(label)
 }
 
 internal val majorRoads=setOf("primary","primary_link","secondary","secondary_link","trunk","trunk_link")

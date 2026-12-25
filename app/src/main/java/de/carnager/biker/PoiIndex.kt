@@ -32,6 +32,46 @@ internal val Address.isSettlement get()=category=="Stadtteil" || category=="Ort"
 private fun poiKey(text: String) = text.replace('é','e').replace(" ","")
 private val categoryKeys = poiCategories.values.distinct().associateWith { normalize(it).let(::poiKey) }
 
+// The German names above are stored in every search index on the phone, so they
+// stay the key of a category. The rider reads categoryTitle.
+private val categoryTexts=mapOf(
+    "Bushaltestelle" to R.string.poi_bus_stop,"Busbahnhof" to R.string.poi_bus_station,"Bahnhof" to R.string.poi_station,
+    "Bahnhalt" to R.string.poi_halt,"Straßenbahnhaltestelle" to R.string.poi_tram_stop,"U-Bahn-Eingang" to R.string.poi_subway_entrance,
+    "Fähre" to R.string.poi_ferry,"Flughafen" to R.string.poi_airport,"Fahrradladen" to R.string.poi_bike_shop,
+    "Fahrradparkplatz" to R.string.poi_bike_parking,"Reparaturstation" to R.string.poi_repair_station,"Fahrradverleih" to R.string.poi_bike_rental,
+    "Trinkwasser" to R.string.poi_drinking_water,"Toilette" to R.string.poi_toilets,"Unterstand" to R.string.poi_shelter,
+    "Geschäft" to R.string.poi_shop,"Supermarkt" to R.string.poi_supermarket,"Minimarkt" to R.string.poi_convenience,
+    "Einkaufszentrum" to R.string.poi_mall,"Möbelhaus" to R.string.poi_furniture,"Bäckerei" to R.string.poi_bakery,
+    "Kiosk" to R.string.poi_kiosk,"Drogerie" to R.string.poi_chemist,"Bekleidung" to R.string.poi_clothes,"Café" to R.string.poi_cafe,
+    "Restaurant" to R.string.poi_restaurant,"Schnellrestaurant" to R.string.poi_fast_food,"Eisdiele" to R.string.poi_ice_cream,
+    "Bar" to R.string.poi_bar,"Kneipe" to R.string.poi_pub,"Biergarten" to R.string.poi_biergarten,"Apotheke" to R.string.poi_pharmacy,
+    "Krankenhaus" to R.string.poi_hospital,"Arztpraxis" to R.string.poi_doctors,"Zahnarzt" to R.string.poi_dentist,
+    "Bank" to R.string.poi_bank,"Geldautomat" to R.string.poi_atm,"Postfiliale" to R.string.poi_post_office,"Polizei" to R.string.poi_police,
+    "Rathaus" to R.string.poi_townhall,"Tankstelle" to R.string.poi_fuel,"Ladestation" to R.string.poi_charging_station,
+    "Parkplatz" to R.string.poi_parking,"Schule" to R.string.poi_school,"Universität" to R.string.poi_university,
+    "Kindergarten" to R.string.poi_kindergarten,"Bibliothek" to R.string.poi_library,"Museum" to R.string.poi_museum,
+    "Kino" to R.string.poi_cinema,"Theater" to R.string.poi_theatre,"Hotel" to R.string.poi_hotel,"Hostel" to R.string.poi_hostel,
+    "Campingplatz" to R.string.poi_camp_site,"Sehenswürdigkeit" to R.string.poi_attraction,"Aussichtspunkt" to R.string.poi_viewpoint,
+    "Spielplatz" to R.string.poi_playground,"Park" to R.string.poi_park,"Stadion" to R.string.poi_stadium,"Zoo" to R.string.poi_zoo,
+    "Stadtteil" to R.string.poi_district,"Ort" to R.string.poi_town)
+internal fun categoryTitle(category:String)=categoryTexts[category]?.let { str(it) } ?: category
+
+// The index labels unnamed places "Trinkwasser · nahe Parkweg".
+internal fun poiName(name:String,category:String):String {
+    if(name==category) return categoryTitle(category)
+    if(!name.startsWith("$category · ")) return name
+    val rest=name.substring(category.length+3)
+    return categoryTitle(category)+" · "+if(rest.startsWith("nahe ")) str(R.string.near_street,rest.substring(5)) else rest
+}
+
+// Search words in the language of the app. German always works as well.
+@Volatile private var shownKeys:Pair<String,Map<String,String>>?=null
+private fun shownKeys():Map<String,String> {
+    val tag=Lang.tag
+    shownKeys?.let { if(it.first==tag) return it.second }
+    return categoryKeys.keys.associateWith { poiKey(normalize(categoryTitle(it))) }.also { shownKeys=tag to it }
+}
+
 // A map square often contains several municipalities. City words narrow the search
 // geographically without assuming that the tile label is a postal address.
 internal class PoiIndex(private val localities: Set<String>) {
@@ -56,18 +96,19 @@ internal class PoiIndex(private val localities: Set<String>) {
         if (key.length < 2 && text.isNotEmpty()) return
         val words = term.split(' ').map(::poiKey)
         val full = poiKey(text)
+        val shown=shownKeys()
         for (entry in entries) {
             if(category!=null && entry.address.category!=category) continue
             val rank = when {
                 text.isEmpty() -> 0
-                entry.category == key -> 0
+                entry.category == key || shown[entry.address.category] == key -> 0
                 entry.key == full || entry.key == key -> when(entry.address.category) {
                     "Ladestation", "Parkplatz", "Fahrradparkplatz", "Geldautomat" -> 1
                     else -> 0
                 }
                 entry.key.startsWith(key) -> 2
                 entry.key.contains(key) || entry.key.contains(full) -> 4
-                words.all { entry.key.contains(it) || entry.category.contains(it) } -> 6
+                words.all { entry.key.contains(it) || entry.category.contains(it) || shown[entry.address.category]?.contains(it)==true } -> 6
                 else -> continue
             }
             matches.add((if(entry.address.isSettlement && rank<=2) rank-3 else rank) to entry.address)

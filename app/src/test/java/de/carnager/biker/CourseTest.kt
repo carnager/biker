@@ -3,7 +3,7 @@ package de.carnager.biker
 import org.junit.Assert.*
 import org.junit.Test
 
-class CourseTest {
+class CourseTest : GermanTest() {
     private val point=Position(7.15,51.26)
     private fun fix(t:Long,bearing:Double?,speed:Double=5.0)=Fix(point,4.0,t*1000,bearing,speed,5.0)
     @Test fun displayRotationAndDeclination() {

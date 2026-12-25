@@ -5,7 +5,7 @@ import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
 
-class PoiTest {
+class PoiTest : GermanTest() {
     @Test fun neighborSelectionWrapsAtDatelineAndStopsAtPoles() {
         assertEquals(5,Tile(0,0).neighbors().size)
         assertEquals(Tile(2047,0),Tile(0,0).neighbors().toMap()["West"])

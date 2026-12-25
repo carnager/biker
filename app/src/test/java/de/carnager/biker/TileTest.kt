@@ -5,7 +5,7 @@ import java.nio.file.Files
 import org.junit.Assert.*
 import org.junit.Test
 
-class TileTest {
+class TileTest : GermanTest() {
     private val point = Position(13.405, 52.52)
     private val tile = Tile.at(point)
     private val square = Square.at(point)

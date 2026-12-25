@@ -89,7 +89,7 @@ object Gpx {
             .parse(InputSource(text.reader()),handler)
         val segments = tracks.filter { it.size>=2 }.ifEmpty { routes.filter { it.size>=2 } }
         require(segments.isNotEmpty())
-        return Tour(name.ifBlank { "GPX-Import" },segments).also { require(it.distance>0) }
+        return Tour(name.ifBlank { str(R.string.gpx_import) },segments).also { require(it.distance>0) }
     }
 
     fun write(tour: Tour, output: OutputStream) {
@@ -116,7 +116,7 @@ object Gpx {
 class TourStore(root: File) {
     private val dir = File(root,"tours")
     fun list() = dir.listFiles().orEmpty().filter { it.extension=="tour" }.sortedByDescending { it.lastModified() }
-    fun create(title: String = LocalDateTime.now().format(DateTimeFormatter.ofPattern("'Tour' dd.MM.yyyy HH:mm"))): File {
+    fun create(title: String = LocalDateTime.now().format(DateTimeFormatter.ofPattern("'Tour' "+str(R.string.date_time_pattern),Lang.locale))): File {
         dir.mkdirs()
         return File(dir,"${UUID.randomUUID()}.tour").apply {
             writeText(title.replace(Regex("[\\t\\r\\n]+")," ")+"\n")

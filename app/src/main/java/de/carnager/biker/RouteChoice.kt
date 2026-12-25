@@ -1,6 +1,5 @@
 package de.carnager.biker
 
-import java.util.Locale
 import kotlin.math.*
 
 internal fun planOrder(selected: Profile) = listOf(selected) + Profile.entries.filter { it != selected }
@@ -15,7 +14,7 @@ internal val Route.calmShare get() = terrain?.takeIf { it.comfort.isNotEmpty() }
 internal val Route.cycleShare get() = terrain?.let { (100.0*it.cycleMeters/meters.coerceAtLeast(1)).roundToInt() }
 
 internal fun routeLength(m:Int) =
-    if(m<1000) "$m m" else String.format(Locale.GERMANY,"%.1f km",m/1000.0)
+    if(m<1000) "$m m" else "${decimal(m/1000.0)} km"
 
 internal fun Route.differsFrom(base:Route):Boolean {
     if (points==base.points) return false
@@ -50,25 +49,23 @@ internal fun Route.changesFrom(base:Route, profile:Profile, selected:Profile):St
     val b=terrain
     if(a!=null && b!=null) {
         val road=b.majorMeters-a.majorMeters
-        if(abs(road)>=50) details += routeLength(abs(road)) +
-            if(road<0) " weniger Hauptstraße" else " mehr Hauptstraße"
+        if(abs(road)>=50) details += str(if(road<0) R.string.less_main_road else R.string.more_main_road,routeLength(abs(road)))
         if(a.climb!=null && b.climb!=null) {
             val rise=b.climb-a.climb
-            if(abs(rise)>=5) details += "${abs(rise)} m " + if(rise<0) "weniger Anstieg" else "mehr Anstieg"
+            if(abs(rise)>=5) details += str(if(rise<0) R.string.less_climb else R.string.more_climb,"${abs(rise)} m")
         }
         val gravel=(b.surfaces[SurfaceKind.GRAVEL] ?: 0)-(a.surfaces[SurfaceKind.GRAVEL] ?: 0)
-        if(abs(gravel)>=100) details += routeLength(abs(gravel)) +
-            if(gravel<0) " weniger Naturwege" else " mehr Naturwege"
+        if(abs(gravel)>=100) details += str(if(gravel<0) R.string.less_gravel else R.string.more_gravel,routeLength(abs(gravel)))
         val bikes=cycleShare!!-base.cycleShare!!
-        if(abs(bikes)>=5) details += "${cycleShare} % Radwege"
+        if(abs(bikes)>=5) details += str(R.string.cycle_share,cycleShare)
     }
     if(details.isEmpty() && abs(meters-base.meters)>=40)
-        details += routeLength(abs(meters-base.meters)) + if(meters<base.meters) " kürzer" else " länger"
+        details += str(if(meters<base.meters) R.string.shorter else R.string.longer,routeLength(abs(meters-base.meters)))
     val duration=when {
-        profile.watts!=selected.watts -> "$minutes Min. bei ${profile.watts} W"
-        time>0 -> "+$time Min."
-        time<0 -> "−${-time} Min."
-        else -> "Ähnliche Fahrzeit"
+        profile.watts!=selected.watts -> str(R.string.minutes_at_power,minutes,profile.watts)
+        time>0 -> "+"+str(R.string.minutes,time)
+        time<0 -> "−"+str(R.string.minutes,-time)
+        else -> str(R.string.similar_time)
     }
     return (listOf(duration)+details.take(2)).joinToString(" · ")
 }

@@ -4,6 +4,11 @@ Offline-Routenplaner fürs Fahrrad mit weltweiter Kartenauswahl. Die APK enthäl
 
 Die Kopfzeile des Planers antippen oder nach unten ziehen, um die Karte zu vergrößern. Zum Öffnen erneut tippen oder nach oben ziehen. Über **Orte** öffnet sich die Sammlung „Meine Orte“.
 
+## Neu in 2.2
+
+- **Deutsch und Englisch:** Biker folgt der Sprache des Telefons. Unter **Einstellungen → Sprache** lässt sich eine feste Sprache wählen, ab Android 13 auch in den Android-Einstellungen. Die Wahl gilt für Oberfläche, Ansagen, Benachrichtigungen, Kategorien, Zahlen und Uhrzeiten. Ein Wechsel ist auch während der Fahrt möglich.
+- **Ankunft neben der Straße:** Wer neben dem Ziel anhält, ist angekommen. Bisher zeigte Biker dort „Zum Routenstart“ oder „Strecke wird geprüft“, bis die Route selbst erreicht war.
+
 ## Neu in 2.1
 
 - **Kategorien** öffnen sich als Blatt von unten: Trinkwasser, Reparaturstation, Fahrradladen und Fahrradparkplatz groß, alles Weitere nach Themen gruppiert. Die Suche darin versteht auch Wörter wie „Werkstatt“ oder „WC“.
@@ -141,7 +146,7 @@ Biker wartet bei einer kleinen seitlichen Abweichung länger auf bestätigte Bew
 
 Die App nutzt die gewählte Route und berechnet bei bestätigter Abweichung im geladenen Gebiet eine neue Strecke von der GPS-Position über die verbleibenden Zwischenziele zum bisherigen Ziel. Bei ungenauen oder fehlenden Messungen pausieren die Hinweise. Eng beieinanderliegende Wege können innerhalb der GPS-Toleranz ununterscheidbar sein. Die Ankunftszeit beruht auf der verbleibenden Strecke und der von BRouter geschätzten Durchschnittsgeschwindigkeit.
 
-Für Ansagen muss eine lokale deutsche Stimme der Android-Sprachausgabe installiert sein. Ohne sie bleiben Pfeil und Entfernung sichtbar. Die Navigation selbst legt keine GPS-Aufzeichnung an.
+Für Ansagen muss eine lokale Stimme der Android-Sprachausgabe in der Sprache der App installiert sein. Ohne sie bleiben Pfeil und Entfernung sichtbar. Die Navigation selbst legt keine GPS-Aufzeichnung an.
 
 ## Touren ab 1.0
 
@@ -181,6 +186,12 @@ Android ab 8.0 (API 26). Für eine kleinere APK für ARM64-Handys beim Gradle-Au
 
 R8 entfernt ungenutzten Code und Ressourcen. Vor der Veröffentlichung ein Gebiet herunterladen und im Flugmodus zwei Punkte auswählen, die Route berechnen und die Navigation starten. Die Debug-Tests allein erkennen Fehler durch umbenannte Klassen wie `OsmTrack` nicht.
 
+## Sprachen
+
+Alle Texte stehen in `app/src/main/res/values/strings.xml` (Englisch, zugleich Rückfall für andere Sprachen) und `values-de/strings.xml`. Für eine weitere Sprache genügt ein neuer Ordner wie `values-fr` mit einer vollständig übersetzten `strings.xml`. Darin steht unter `language` das Sprachkürzel. Der Build nimmt die Sprache in die App, die Auswahl und die Android-Einstellungen auf. `LanguageTest` meldet fehlende Texte, falsche Platzhalter und deutsche Texte im Quellcode.
+
+Kategorien und Ersatznamen wie „Kartenpunkt“ bleiben in gespeicherten Daten deutsch und werden erst bei der Anzeige übersetzt.
+
 ## Daten und Tests
 
 - [Streckentests A–D](routing/README.md) und [Referenzergebnisse](routing/results.md). Das Vorbereitungsskript führt die Streckentests aus. Die Kotlin-Tests berechnen zusätzlich B und D direkt über die eingebettete Engine und prüfen die Gebietsgrenze.
@@ -189,6 +200,8 @@ R8 entfernt ungenutzten Code und Ressourcen. Vor der Veröffentlichung ein Gebie
 - [MapLibre Native](https://github.com/maplibre/maplibre-native) zeichnet die Karte. Open Sans Semibold stammt aus den MapLibre-Demodaten. Die Lizenztexte für die Schrift und [BRouter](https://github.com/abrensch/brouter) liegen in den APK-Assets. Vor öffentlicher Verteilung die vollständigen Lizenzhinweise und Datenweitergabe prüfen.
 
 ## Stand der Abnahme
+
+Version 2.2 am 25.12.2026 im Android-15-Emulator geprüft: Update von 2.1 mit vorhandener Karte und einer unterbrochenen Fahrt, alle wichtigen Ansichten auf Englisch, Sprachwechsel auch während der Fahrt, große Schrift und Ankunft neben der Straße. 125 JVM-Tests bestanden. Der Sprachwechsel für Android 8 bis 12 wurde nur auf Android 15 nachgestellt. Ansagen und echte Fahrten sind damit nicht geprüft.
 
 Version 2.1 am 25.12.2026 im Android-15-Emulator geprüft: Update von 2.0 mit vorhandener Karte und Verlauf, alle überarbeiteten Ansichten, wichtige davon auch im Dunkelmodus, im Querformat und mit großer Schrift, dazu Planung und Ankunft im Release-Build. 111 JVM-Tests bestanden. Ansagen und echte Fahrten sind damit nicht geprüft.
 

@@ -22,7 +22,7 @@ with (out/'cities.tsv').open('w') as stream:
         print(local,country,x,y,pop,*([name] if local != name else []),sep='\t',file=stream)
         zoom = 3 if capital or pop>=2000000 else 4 if pop>=500000 else 5 if pop>=150000 else 6 if pop>=65000 else 7 if pop>=30000 else 9 if pop>=15000 else 12
         if zoom>10: continue
-        features.append(dict(type='Feature',properties=dict(name=local,z=zoom),geometry=dict(type='Point',coordinates=[x,y])))
+        features.append(dict(type='Feature',properties=dict(name=local,z=zoom,**({'name:en':name} if local != name else {})),geometry=dict(type='Point',coordinates=[x,y])))
 (out/'cities.json').write_text(json.dumps(dict(type='FeatureCollection',features=features),ensure_ascii=False,separators=(',',':')))
 for name in ['rivers_lake_centerlines','lakes']:
     data = json.loads(Path(f'routing/.cache/{name}.json').read_text())

@@ -82,21 +82,21 @@ fun RouteDownload(areas: List<Area>, estimated: Boolean, towns: Towns?, dismiss:
             running = false
         }
     }
-    Prompt(if (estimated) "Routingdaten fehlen" else "Karten für die Strecke",dismiss,
+    Prompt(if (estimated) str(R.string.routing_missing) else str(R.string.route_maps),dismiss,
         confirm = { if (!running) Button(onClick = { running = true }) {
-            Text(if (failed) "Erneut versuchen" else "Herunterladen")
+            Text(if (failed) str(R.string.retry) else str(R.string.download))
         } },
-        cancel = { TextButton(onClick = dismiss) { Text(if (running) "Abbrechen" else "Später") } }) {
+        cancel = { TextButton(onClick = dismiss) { Text(if (running) str(R.string.cancel) else str(R.string.later)) } }) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(batch.map { a -> towns?.label(a.tile).orEmpty().ifBlank { a.title } }
                 .distinct().joinToString(" · "),fontWeight = FontWeight.SemiBold)
             val maps = batch.count { it.needsMap }
             val roads = batch.count { it.needsRoads }
-            Text("Etwa ${batch.typicalMegabytes()} MB"+(if (maps==0 && roads>0) " Routingdaten" else ""))
-            if (estimated) Text("Auswahl entlang der Luftlinie. Die tatsächliche Route kann abweichen.")
-            if (areas.size>batch.size) Text("Zuerst ${batch.size} von ${areas.size} Gebieten. Weitere Pakete einzeln bestätigen.")
+            Text(str(if (maps==0 && roads>0) R.string.about_mb_routing else R.string.about_mb,batch.typicalMegabytes()))
+            if (estimated) Text(str(R.string.straight_line))
+            if (areas.size>batch.size) Text(str(R.string.batch_of,batch.size,areas.size))
             if (running) { Text(progress); LinearProgressIndicator(Modifier.fillMaxWidth()) }
-            else if (failed) Text("Download unterbrochen. Fertige Gebiete bleiben gespeichert.",color = bikerColors.error)
+            else if (failed) Text(str(R.string.batch_failed),color = bikerColors.error)
         }
     }
 }

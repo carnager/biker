@@ -14,7 +14,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.*
 
@@ -25,7 +24,6 @@ internal fun Modifier.switchDisplay(toggle:()->Unit) = pointerInput(Unit) {
     }) { change,amount -> change.consume();dx+=amount }
 }
 
-private fun decimal(value:Double)=String.format(Locale.GERMANY,"%.1f",value)
 private fun elapsed(millis:Long)=String.format(Locale.ROOT,"%d:%02d:%02d",millis/3600000,millis/60000%60,millis/1000%60)
 
 @Composable
@@ -35,15 +33,14 @@ internal fun Computer(ride:Ride,night:Boolean,toggle:()->Unit) {
     val metrics=ride.metrics
     val speed=ride.fix?.speed
     val eta=ride.minutesLeft()?.let {
-        LocalTime.now().plusMinutes(it)
-            .format(DateTimeFormatter.ofPattern("HH:mm"))
+        clock(LocalTime.now().plusMinutes(it))
     }
     Column(Modifier.fillMaxSize().background(if(night) Color(0xff10212a) else Color.White)
         .switchDisplay(toggle).verticalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=8.dp)
         .padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text("Tacho",color=accent,style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
-            FilledTonalButton(onClick=toggle) { Glyph(Symbol.Map);Text("  Karte") }
+            Text(str(R.string.computer),color=accent,style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
+            FilledTonalButton(onClick=toggle) { Glyph(Symbol.Map);Text("  "+str(R.string.map)) }
         }
         Surface(color=forest,shape=RoundedCornerShape(24.dp)) {
             Column(Modifier.fillMaxWidth().padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally) {
@@ -61,26 +58,26 @@ internal fun Computer(ride:Ride,night:Boolean,toggle:()->Unit) {
             }
         }
         Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            stat("Gefahren",decimal(metrics.meters/1000)+" km")
-            stat("Fahrzeit",elapsed(metrics.millis))
+            stat(str(R.string.ridden),decimal(metrics.meters/1000)+" km")
+            stat(str(R.string.ride_time),elapsed(metrics.millis))
         }
         Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            stat("Anstieg",metrics.ascent?.let { "${it.roundToInt()} m" } ?: "–")
-            stat("Ankunft",eta ?: "–")
+            stat(str(R.string.climb),metrics.ascent?.let { "${it.roundToInt()} m" } ?: "–")
+            stat(str(R.string.arrival_time),eta ?: "–")
         }
-        Text("Zur Karte wischen",color=accent,fontSize=14.sp,modifier=Modifier.align(Alignment.CenterHorizontally))
+        Text(str(R.string.swipe_to_map),color=accent,fontSize=14.sp,modifier=Modifier.align(Alignment.CenterHorizontally))
     }
 }
 
 @Composable
 internal fun Arrival(ride:Ride,recording:Boolean,finishRecording:()->Unit,close:()->Unit,back:()->Unit) {
     val metrics=ride.metrics
-    Prompt("Ziel erreicht",close,confirm={Button(onClick=close) {Text("Fertig")}},cancel={TextButton(onClick=back) {Text("Rückweg planen")}}) {
+    Prompt(str(R.string.arrived),close,confirm={Button(onClick=close) {Text(str(R.string.done))}},cancel={TextButton(onClick=back) {Text(str(R.string.way_back))}}) {
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            ride.destinationName?.let { Text(it,maxLines=2) }
+            ride.destinationName?.let { Text(shownName(it),maxLines=2) }
             Text(tourDistance(metrics.meters)+" · "+elapsed(metrics.millis),style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold,color=accent)
-            metrics.ascent?.let { Text("${it.roundToInt()} m Anstieg",color=bikerColors.onSurfaceVariant) }
-            if(recording) FilledTonalButton(onClick=finishRecording) { Text("Separate Aufnahme beenden") }
+            metrics.ascent?.let { Text(str(R.string.climb_metres,it.roundToInt()),color=bikerColors.onSurfaceVariant) }
+            if(recording) FilledTonalButton(onClick=finishRecording) { Text(str(R.string.stop_recording)) }
         }
     }
 }

@@ -61,8 +61,8 @@ internal fun NorthButton(map:MapLibreMap,north:Boolean,night:Boolean,modifier:Mo
     }
     Surface(onClick=toggle,shape=CircleShape,color=if(night) Color(0xff223543) else Color.White,
         shadowElevation=4.dp, modifier=modifier.size(48.dp).semantics {
-            contentDescription=if(north) "Fahrtrichtung oben aktivieren" else "Nach Norden ausrichten"
-            stateDescription=if(north) "Norden oben" else "Fahrtrichtung oben"
+            contentDescription=if(north) str(R.string.heading_up_on) else str(R.string.face_north)
+            stateDescription=if(north) str(R.string.north_up) else str(R.string.heading_up)
         }) {
         Canvas(Modifier.padding(7.dp)) {
             val r=size.width/2

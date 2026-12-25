@@ -1,5 +1,6 @@
 package de.carnager.biker
 
+import androidx.annotation.StringRes
 import btools.router.OsmNodeNamed
 import btools.router.RoutingContext
 import btools.router.RoutingEngine
@@ -24,20 +25,24 @@ data class Route(val points: List<Position>, val meters: Int, val seconds: Int, 
                  val terrain: Terrain? = null, val via: List<Position> = emptyList(), val stops: List<Stop> = emptyList(), val trackOnly: Boolean = false,
                  val times: List<Float> = emptyList())
 
-enum class Profile(val title: String, val description: String) {
-    EVERYDAY("Alltag","Radwege und Fahrradstraßen bevorzugen"),
-    DIRECT("Schnell","Kurze Fahrzeit auf befestigten Wegen"),
-    RELAXED("Entspannt","Ruhige Radwege, wenig Steigung und Verkehr"),
-    SPORT("Sportlich","Glatter Belag, Anstiege erlaubt · 165 W")
+enum class Profile(@param:StringRes private val label: Int, @param:StringRes private val about: Int) {
+    EVERYDAY(R.string.profile_everyday,R.string.profile_everyday_about),
+    DIRECT(R.string.profile_direct,R.string.profile_direct_about),
+    RELAXED(R.string.profile_relaxed,R.string.profile_relaxed_about),
+    SPORT(R.string.profile_sport,R.string.profile_sport_about);
+    val title get() = str(label)
+    val description get() = str(about)
 }
 
 // Rider and bike figures feed the engine's speed model. Rough values, refined by Pace.
-enum class Bike(val title:String, val description:String, val mass:Int, val power:Int, val rolling:Double) {
-    CITY("Stadt & Trekking","Ausgewogen",90,100,.01),
-    EBIKE("E-Bike","Schneller bergauf, keine Treppen",110,160,.011),
-    ROAD("Rennrad","Nur glatte Beläge",85,140,.006),
-    GRAVEL("Gravel & MTB","Naturwege willkommen",90,115,.011),
-    CARGO("Lastenrad & Anhänger","Schwer beladen, keine Treppen",150,110,.012);
+enum class Bike(@param:StringRes private val label:Int, @param:StringRes private val about:Int, val mass:Int, val power:Int, val rolling:Double) {
+    CITY(R.string.bike_city,R.string.bike_city_about,90,100,.01),
+    EBIKE(R.string.bike_ebike,R.string.bike_ebike_about,110,160,.011),
+    ROAD(R.string.bike_road,R.string.bike_road_about,85,140,.006),
+    GRAVEL(R.string.bike_gravel,R.string.bike_gravel_about,90,115,.011),
+    CARGO(R.string.bike_cargo,R.string.bike_cargo_about,150,110,.012);
+    val title get()=str(label)
+    val description get()=str(about)
     val carriesNothing get()=this==EBIKE || this==CARGO
 }
 

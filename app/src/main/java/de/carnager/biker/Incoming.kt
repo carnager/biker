@@ -16,7 +16,7 @@ internal fun coordinatePlace(text:String,label:String?=null):Place? {
     val (lat,lon,name)=pair.find(text)?.destructured ?: return null
     val p=Position(lon.toDouble(),lat.toDouble())
     if(p.lat !in -85.051128..85.051128 || p.lon !in -180.0..180.0) return null
-    return Place(p,name.ifBlank { label.orEmpty() }.ifBlank { "Kartenpunkt" }.take(80))
+    return Place(p,name.ifBlank { label.orEmpty() }.ifBlank { MAP_POINT }.take(80))
 }
 
 // geo:51.2,7.1?q=… per RFC 5870 with the label extension that Android apps use.

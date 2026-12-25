@@ -18,9 +18,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.annotation.StringRes
 import kotlin.math.roundToInt
 
-enum class Mark(val title: String) { PREFER("Bevorzugen"), AVOID("Meiden") }
+enum class Mark(@param:StringRes private val label: Int) {
+    PREFER(R.string.prefer), AVOID(R.string.avoid);
+    val title get() = str(label)
+}
 private val pine get() = bikerColors.primary
 private val mist get() = bikerColors.secondaryContainer
 
@@ -38,8 +42,8 @@ fun ProfileButton(profile: Profile, bike: Bike, route: Route?, open: () -> Unit)
         }
         route?.terrain?.let { terrain ->
             Spacer(Modifier.weight(1f))
-            Text(listOfNotNull(terrain.stairs.takeIf { it>0 }?.let { if(it==1) "1 Treppe" else "$it Treppen" },
-                "${(terrain.cycleMeters*100.0/route.meters.coerceAtLeast(1)).roundToInt()} % Radwege").joinToString("  ·  "),
+            Text(listOfNotNull(terrain.stairs.takeIf { it>0 }?.let { count(R.plurals.stairs,it) },
+                str(R.string.cycle_share,(terrain.cycleMeters*100.0/route.meters.coerceAtLeast(1)).roundToInt())).joinToString("  ·  "),
                 color=pine,fontSize=13.sp)
         }
     }
@@ -52,7 +56,7 @@ private fun TerrainView(route: Route) {
         val low = t.heights.minOf { it.meters }
         val high = t.heights.maxOf { it.meters }
         val span = (high-low).coerceAtLeast(10.0)
-        Text("Höhenprofil   ↑ ${t.climb} m    ↓ ${t.descent} m",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+        Text(str(R.string.height_profile,t.climb,t.descent),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
         Canvas(Modifier.fillMaxWidth().height(100.dp)) {
             val path = Path()
             val distance = t.heights.last().distance.coerceAtLeast(1.0)
@@ -69,21 +73,21 @@ private fun TerrainView(route: Route) {
             drawLine(pine.copy(alpha=.4f),Offset(0f,size.height),Offset(size.width,size.height))
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-            Text("Start",style=MaterialTheme.typography.bodySmall)
-            Text("${low.roundToInt()}–${high.roundToInt()} m ü. M.",style=MaterialTheme.typography.bodySmall)
+            Text(str(R.string.start),style=MaterialTheme.typography.bodySmall)
+            Text(str(R.string.above_sea,"${low.roundToInt()}–${high.roundToInt()}"),style=MaterialTheme.typography.bodySmall)
             Text(routeLength(route.meters),style=MaterialTheme.typography.bodySmall)
         }
-    } else Text("Höhendaten unvollständig")
-    Text("Wege und Belag",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
-    Text("${routeLength(t.cycleMeters)} Radwege und Fahrradstraßen\n${routeLength(t.majorMeters)} Hauptstraßen"+
-        if(t.stairs>0) "\n${t.stairs} ${if(t.stairs==1) "Treppe" else "Treppen"} · ${t.stepMeters} m schieben oder tragen" else "")
+    } else Text(str(R.string.heights_missing))
+    Text(str(R.string.ways_surface),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+    Text(str(R.string.way_kinds,routeLength(t.cycleMeters),routeLength(t.majorMeters))+
+        if(t.stairs>0) "\n"+str(R.string.stairs_push,count(R.plurals.stairs,t.stairs),"${t.stepMeters} m") else "")
     for ((kind,metres) in t.surfaces.entries.sortedByDescending { it.value }) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
             Text(kind.title,style=MaterialTheme.typography.bodyMedium)
             Text(routeLength(metres),style=MaterialTheme.typography.bodyMedium)
         }
     }
-    if (route.via.isNotEmpty()) Text("Wunschpunkte berücksichtigt · ${route.via.size}",color=pine)
+    if (route.via.isNotEmpty()) Text(str(R.string.wishes_used,route.via.size),color=pine)
 }
 
 @Composable
@@ -92,11 +96,11 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                  apply: (Profile,Preferences,Mark?)->Unit) {
     var selected by remember { mutableStateOf(profile) }
     var draft by remember { mutableStateOf(preferences) }
-    Page("Routenprofil",dismiss) {
+    Page(str(R.string.route_profile),dismiss) {
             Column(Modifier.weight(1f).padding(horizontal=20.dp)) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Text("Mein Rad",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+                    Text(str(R.string.my_bike),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
                     BikeChips(draft.bike) { draft=draft.copy(bike=it) }
                     Text(draft.bike.description,style=MaterialTheme.typography.bodySmall)
                     for (choice in Profile.entries) {
@@ -108,26 +112,26 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                                 Row(verticalAlignment=Alignment.CenterVertically) {
                                     Text(choice.title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold,color=pine)
                                     if (r != null) Text(listOfNotNull(routeLength(r.meters),
-                                        "${r.minutes} Min.",
+                                        str(R.string.minutes,r.minutes),
                                         r.terrain?.climb?.let { "↑ $it m" }).joinToString(" · "),fontSize=13.sp)
                                 }
                                 Text(choice.description,style=MaterialTheme.typography.bodySmall)
                                 if (r?.terrain!=null) {
-                                    Text(listOfNotNull(r.calmShare?.let { "$it % ruhig" },"${r.cycleShare} % Radwege","${routeLength(r.terrain.majorMeters)} Hauptstraße").joinToString(" · "),
+                                    Text(listOfNotNull(r.calmShare?.let { str(R.string.quiet_share,it) },str(R.string.cycle_share,r.cycleShare),str(R.string.main_road_length,routeLength(r.terrain.majorMeters))).joinToString(" · "),
                                         fontSize=13.sp,color=pine)
                                     val base=options[selected]
                                     if (base!=null && choice!=selected && r.points==base.points)
-                                        Text("Gleicher Verlauf wie ${selected.title}",style=MaterialTheme.typography.bodySmall)
-                                } else if(comparing) Text("Berechnung …",style=MaterialTheme.typography.bodySmall)
+                                        Text(str(R.string.same_course,selected.title),style=MaterialTheme.typography.bodySmall)
+                                } else if(comparing) Text(str(R.string.route_pending),style=MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
-                    if (options.isNotEmpty()) Text("Zeiten für ${preferences.bike.title} bei ${preferences.bike.power} W, Sportlich bei ${(preferences.bike.power*1.65).roundToInt()} W, angepasst an dein Tempo.",
+                    if (options.isNotEmpty()) Text(str(R.string.times_for,preferences.bike.title,preferences.bike.power,(preferences.bike.power*1.65).roundToInt()),
                         style=MaterialTheme.typography.bodySmall)
-                    if (draft!=preferences && options.isNotEmpty()) Text("Werte vor Änderung der Vorlieben",color=pine)
+                    if (draft!=preferences && options.isNotEmpty()) Text(str(R.string.before_change),color=pine)
                     options[selected]?.let { TerrainView(it) }
                     HorizontalDivider()
-                    Text("Für alle Profile meiden",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+                    Text(str(R.string.avoid_always),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
                     @Composable fun Avoid(title: String, on: Boolean, change: (Boolean)->Unit) {
                         Row(Modifier.fillMaxWidth().heightIn(min=44.dp).toggleable(on,role=Role.Checkbox,onValueChange=change),
                             verticalAlignment=Alignment.CenterVertically) {
@@ -135,42 +139,42 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                             Text(title,Modifier.padding(start=12.dp))
                         }
                     }
-                    if(!draft.bike.carriesNothing) Avoid("Treppen",draft.noSteps) { draft=draft.copy(noSteps=it) }
-                    Avoid("Steile Anstiege",draft.flat) { draft=draft.copy(flat=it) }
-                    Avoid("Kopfsteinpflaster und raue Wege",draft.smooth) { draft=draft.copy(smooth=it) }
-                    Avoid("Hauptstraßen",draft.quiet) { draft=draft.copy(quiet=it) }
+                    if(!draft.bike.carriesNothing) Avoid(str(R.string.stairs_title),draft.noSteps) { draft=draft.copy(noSteps=it) }
+                    Avoid(str(R.string.steep_climbs),draft.flat) { draft=draft.copy(flat=it) }
+                    Avoid(str(R.string.rough_ways),draft.smooth) { draft=draft.copy(smooth=it) }
+                    Avoid(str(R.string.main_roads),draft.quiet) { draft=draft.copy(quiet=it) }
                     HorizontalDivider()
                     var expert by rememberSaveable { mutableStateOf(false) }
                     TextButton(onClick={expert=!expert}) {
-                        Text(if(expert) "Eigene Abschnitte und Lernen ausblenden" else "Eigene Abschnitte, Kartenpunkte und Lernen")
+                        Text(if(expert) str(R.string.hide_expert) else str(R.string.show_expert))
                         Glyph(if(expert) Symbol.Up else Symbol.Down,16.dp)
                     }
                     if(expert) {
-                    Text("Meine Abschnitte",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
-                    Text("Zum Auswählen auf der geplanten Route „Bearbeiten“ öffnen. Antippen zum Anzeigen und Ändern.",fontSize=13.sp)
+                    Text(str(R.string.my_sections),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+                    Text(str(R.string.my_sections_hint),fontSize=13.sp)
                     for(section in preferences.sections) {
-                        val action=if(section.avoid) "Meiden" else "Bevorzugen"
+                        val action=if(section.avoid) str(R.string.avoid) else str(R.string.prefer)
                         TextButton(onClick={review(Review(section))},enabled=draft==preferences) {
                             Text("$action · ${tourDistance(PathMeasure(section.points).total)} · ${section.points.first().coordinates()}")
                         }
                     }
                     var enabled by remember { mutableStateOf(learning.enabled) }
                     Row(verticalAlignment=Alignment.CenterVertically) {
-                        Text("Aus Fahrten lernen",Modifier.weight(1f))
+                        Text(str(R.string.learn),Modifier.weight(1f))
                         Switch(enabled,{ enabled=it; learning.enabled=it })
                     }
-                    Text("Bei wiederholten Abweichungen ab vier Fahrten nachfragen. Nur kurze geplante Wegstücke und Zähler bleiben auf diesem Gerät. Ausschalten löscht Lernvorschläge, bestätigte Abschnitte bleiben.",fontSize=13.sp)
+                    Text(str(R.string.learn_hint),fontSize=13.sp)
                     if(enabled) {
                         val items=remember(enabled) { learning.read() }
                         for(item in items.filter { !it.dismissed && it.count>=4 }) {
                             TextButton(onClick={review(Review(item.section,item))},enabled=draft==preferences) {
-                                Text("Vorschlag · ${item.count} Fahrten · "+if(item.section.avoid) "Meiden" else "Bevorzugen")
+                                Text(count(R.plurals.suggestion_rides,item.count)+" · "+if(item.section.avoid) str(R.string.avoid) else str(R.string.prefer))
                             }
                         }
                     }
                     HorizontalDivider()
-                    Text("Persönliche Kartenpunkte",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
-                    Text("Bis zu fünf passende Wunschpunkte dürfen zusammen bis zu 20 % Umweg kosten. Gemiedene Stellen werden im Umkreis von 45 m möglichst umfahren.",style=MaterialTheme.typography.bodySmall)
+                    Text(str(R.string.my_points),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+                    Text(str(R.string.my_points_hint),style=MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         for (mark in Mark.entries) OutlinedButton(onClick={apply(selected,draft,mark)}) {
                             Text("+ ${mark.title}")
@@ -180,7 +184,7 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                         val points = if (mark==Mark.PREFER) draft.preferred else draft.avoided
                         for (point in points) Row(verticalAlignment=Alignment.CenterVertically) {
                             Text("${mark.title} · ${point.coordinates()}",Modifier.weight(1f),fontSize=13.sp)
-                            IconAction(Symbol.Trash,"Kartenpunkt entfernen",bikerColors.onSurfaceVariant) {
+                            IconAction(Symbol.Trash,str(R.string.remove_point),bikerColors.onSurfaceVariant) {
                                 draft=if (mark==Mark.PREFER) draft.copy(preferred=points-point)
                                     else draft.copy(avoided=points-point)
                             }
@@ -189,7 +193,7 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                     }
                 }
                 Button(onClick={apply(selected,draft,null)},modifier=Modifier.fillMaxWidth().padding(vertical=8.dp).heightIn(min=50.dp)) {
-                    Text(if (draft!=preferences && options.isNotEmpty()) "Neu berechnen" else "Übernehmen")
+                    Text(if (draft!=preferences && options.isNotEmpty()) str(R.string.recalculate) else str(R.string.apply))
                 }
             }
     }

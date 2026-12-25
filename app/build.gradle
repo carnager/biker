@@ -14,6 +14,9 @@ def offlineAssets = tasks.register('offlineAssets', Sync) {
     into layout.buildDirectory.dir('offlineAssets')
 }
 
+// Each res/values-xx folder is one language next to the English default.
+def languages = ['en'] + file('src/main/res').list().findAll { it ==~ /values-[a-z]{2}/ }.collect { it - 'values-' }.sort()
+
 android {
     namespace = 'de.carnager.biker'
     compileSdk = 36
@@ -22,8 +25,9 @@ android {
         applicationId = 'de.carnager.biker'
         minSdk = 26
         targetSdk = 36
-        versionCode = 23
-        versionName = '2.1'
+        versionCode = 24
+        versionName = '2.2'
+        buildConfigField 'String', 'LANGUAGES', "\"${languages.join(',')}\""
         if (providers.gradleProperty('phone').isPresent()) {
             ndk { abiFilters.add('arm64-v8a') }
         }
@@ -48,7 +52,14 @@ android {
         proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
     }
     packaging.jniLibs.useLegacyPackaging = true
-    buildFeatures { compose = true }
+    // Every APK contains all languages. There is no bundle that could leave one out.
+    lint { disable 'AppBundleLocaleChanges' }
+    buildFeatures { compose = true; buildConfig = true }
+    androidResources {
+        // Libraries bring many more languages. A half translated screen helps nobody.
+        localeFilters.addAll(languages)
+        generateLocaleConfig = true
+    }
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('offlineAssets').get().asFile
 }
 
@@ -62,10 +73,11 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
 }
 
+def generated = ['generated/assets/context.json', 'generated/assets/everyday.brf', 'generated/brouter.jar'].collect { file(it) }
 tasks.named('preBuild') {
     dependsOn offlineAssets
     doFirst {
-        if (!file('generated/assets/context.json').exists() || !file('generated/assets/everyday.brf').exists() || !file('generated/brouter.jar').exists()) {
+        if (generated.any { !it.exists() }) {
             throw new GradleException('Offline-Daten fehlen. Zuerst ./scripts/prepare ausführen.')
         }
     }

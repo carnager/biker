@@ -787,8 +787,15 @@
       ],
       "layout": {
         "text-field": [
-          "get",
-          "name"
+          "coalesce",
+          [
+            "get",
+            "name:de"
+          ],
+          [
+            "get",
+            "name"
+          ]
         ],
         "text-font": [
           "Open Sans Semibold"

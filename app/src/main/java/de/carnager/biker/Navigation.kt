@@ -14,7 +14,29 @@ internal fun List<Place>.withoutPassed(from:Position,end:Position):List<Place> {
     return rest
 }
 
-data class Turn(val index: Int, val arrow: String, val text: String)
+// The code is "@key" for an instruction from the router, or plain text.
+data class Turn(val index: Int, val arrow: String, val code: String) {
+    val text get() = when(code) {
+        "@straight" -> str(R.string.turn_straight)
+        "@left" -> str(R.string.turn_left)
+        "@slight_left" -> str(R.string.turn_slight_left)
+        "@sharp_left" -> str(R.string.turn_sharp_left)
+        "@right" -> str(R.string.turn_right)
+        "@slight_right" -> str(R.string.turn_slight_right)
+        "@sharp_right" -> str(R.string.turn_sharp_right)
+        "@keep_left" -> str(R.string.turn_keep_left)
+        "@keep_right" -> str(R.string.turn_keep_right)
+        "@exit_left" -> str(R.string.turn_exit_left)
+        "@exit_right" -> str(R.string.turn_exit_right)
+        "@u_turn" -> str(R.string.turn_u_turn)
+        "@roundabout" -> str(R.string.turn_roundabout)
+        else -> if(code.startsWith("@roundabout:")) roundaboutExit(code.substringAfter(':').toIntOrNull() ?: 1) else code
+    }
+}
+// Ordinals differ too much between languages for a pattern with a number in it.
+private fun roundaboutExit(n:Int) = words(R.array.roundabout_exits).let { exits ->
+    exits.getOrNull(n-1) ?: str(R.string.turn_roundabout_exit,n)
+}
 // Shaping points steer a route but are not places where the rider wants to stop.
 const val ROUTE_POINT = "Routenpunkt"
 internal val Stop.silent get() = place.name == ROUTE_POINT
@@ -30,16 +52,18 @@ data class Guidance(
     val held:Guidance?=null
 )
 
+internal fun onto(turn:String,street:String?)=if(street==null) turn else str(R.string.turn_onto,turn,street)
+
 internal fun spokenDistance(m:Int) = if(m>=1000) {
     val tenths=(m/100.0).roundToInt()
-    if(tenths%10==0) (if(tenths==10) "einen Kilometer" else "${tenths/10} Kilometer")
-    else "${tenths/10},${tenths%10} Kilometer"
-} else "${(m/10.0).roundToInt()*10} Meter"
+    if(tenths==10) str(R.string.one_kilometre)
+    else str(R.string.kilometres,if(tenths%10==0) "${tenths/10}" else decimal(tenths/10.0))
+} else str(R.string.metres,(m/10.0).roundToInt()*10)
 
 private fun Position.longitudeScale() = 111320 * cos(Math.toRadians(lat))
 fun Position.distance(other: Position) = hypot((lon-other.lon)*longitudeScale(), (lat-other.lat)*111250)
 
-class Navigator(private val route: Route, private val routedFrom: Position? = null) {
+class Navigator(private val route: Route, private val routedFrom: Position? = null, private val destination: Position? = null) {
     private val points = route.points
     private val lengths = DoubleArray(points.size).apply {
         for (i in 1..points.lastIndex) this[i] = this[i-1] + points[i-1].distance(points[i])
@@ -64,6 +88,19 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
     private var last:Guidance?=null
     private fun unsure(text:String, remaining:Int?=null, reroute:Boolean=false, needsRoads:Boolean=false) =
         Guidance(text,remaining=remaining,reroute=reroute,needsRoads=needsRoads,held=last)
+    // The route ends on a road. The rider may stop in the yard beside it and never
+    // step onto that road, or have come another way.
+    private fun besideDestination(fix:Fix, fresh:Boolean):Boolean {
+        val gap=min(fix.position.distance(points.last()),destination?.distance(fix.position) ?: Double.MAX_VALUE)
+        // Calculated within a few metres of the destination: no road is left to follow.
+        if(fresh && lengths.last()<=25 && gap<=30) return true
+        val standing=fix.speed!=null && fix.speed<1.2 && fix.accuracy<=15
+        // A round trip has not arrived while its shaping points are still ahead.
+        val round=points.first().distance(points.last())<200
+        return standing && gap<=25 && (!round || visited==route.stops.size)
+    }
+    private fun arrival() =
+        Guidance(str(R.string.arrived), "✓", remaining = 0, arrived = true, announcement = str(R.string.arrived))
     // The engine knows how long every climb takes. Average speed does not.
     private fun secondsLeft(edge:Int,t:Double,left:Double):Int? {
         if(route.trackOnly || route.seconds<=0) return null
@@ -86,7 +123,7 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
     fun lost(): Guidance {
         offStart = null
         misses = 0
-        return unsure("Warte auf genaues GPS")
+        return unsure(str(R.string.gps_wait_exact))
     }
 
     fun update(fix: Fix): Guidance {
@@ -149,18 +186,22 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
             if (route.trackOnly) {
                 progress=null
                 return Guidance(if (nearest.isFinite() && nearest>tolerance)
-                    "Abseits des Tracks · ${nearest.roundToInt()} m" else "Track wird gesucht")
+                    str(R.string.off_track,nearest.roundToInt()) else str(R.string.track_searching))
+            }
+            if (nextPause == null && besideDestination(fix, prev == null)) {
+                visited = route.stops.size
+                return arrival()
             }
             // BRouter snaps the requested origin to the next routable edge.
             // Repeating the request from the same courtyard cannot improve that match.
             if (prev == null && routedFrom != null && fix.position.distance(routedFrom) < 18) {
                 val gap = fix.position.distance(points.first()).roundToInt()
-                return Guidance("Zum Routenstart · $gap m", remaining = route.meters)
+                return Guidance(str(R.string.to_route_start,gap), remaining = route.meters)
             }
             if(Square.at(fix.position) !in Coverage.current.roads) {
                 offStart=null
                 misses=0
-                return unsure("Abseits der Route · Routingdaten fehlen",needsRoads=true)
+                return unsure(str(R.string.off_route_no_data),needsRoads=true)
             }
             // Isolated jumps and drift at a light must not restart guidance.
             // A small parallel offset needs longer evidence than a clear departure.
@@ -177,7 +218,7 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
             val ambiguous = !reversing && nearest < max(28.0,accuracy*2.5)
             val moving = distance >= max(if (ambiguous) 30.0 else 12.0,accuracy*2)
             val confirmed = misses >= 3 && moving && elapsed >= (if (ambiguous) 10000L else 4000L)
-            return unsure("Strecke wird geprüft", reroute = confirmed)
+            return unsure(str(R.string.checking_route), reroute = confirmed)
         }
         resumeHint=null
         lastMatch = fix.time
@@ -191,15 +232,15 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
         if (nextPause != null && route.stops[visited]===nextPause && lengths[nextPause.index]-along <= 18 &&
             fix.position.distance(points[nextPause.index]) <= 22) {
             visited++
-            return Guidance("Zwischenziel erreicht", "✓", remaining=left, seconds=seconds, announcement="Zwischenziel erreicht")
+            return Guidance(str(R.string.stop_reached), "✓", remaining=left, seconds=seconds, announcement=str(R.string.stop_reached))
         }
         if (visited == route.stops.size && left <= 15 && fix.position.distance(points.last()) <= 18)
-            return Guidance("Ziel erreicht", "✓", remaining = 0, arrived = true, announcement = "Ziel erreicht")
-        if (route.trackOnly) return Guidance("GPX-Track folgen",remaining=left)
+            return arrival()
+        if (route.trackOnly) return Guidance(str(R.string.follow_track),remaining=left)
         val turn = route.turns.firstOrNull { it.index > first && lengths[it.index] >= along-4 &&
             (nextPause == null || it.index < nextPause.index) }
-            ?: nextPause?.let { Turn(it.index, "◆", "Stopp · ${it.place.name}") }
-            ?: Turn(points.lastIndex, "◎", "Ziel")
+            ?: nextPause?.let { Turn(it.index, "◆", str(R.string.stop_at,it.place.title)) }
+            ?: Turn(points.lastIndex, "◎", str(R.string.destination))
         val meters = (lengths[turn.index]-along).roundToInt().coerceAtLeast(0)
         val prepare=speed?.let { (it*14).roundToInt().coerceIn(45,180) } ?: 100
         val act=speed?.let { (it*4).roundToInt().coerceIn(14,48) } ?: 23
@@ -209,10 +250,10 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
         } else null
         val level = when { meters <= act -> 2; meters <= prepare -> 1; else -> 0 }
         val street=names[turn.index]
-        val instruction=turn.text+(street?.let { " auf $it" } ?: "")
+        val instruction=onto(turn.text,street)
         var ahead:String?=null
         if (turn.index > announced) {
-            if(announced>=0 && meters>=1000) ahead="Der Strecke ${spokenDistance(meters)} folgen"
+            if(announced>=0 && meters>=1000) ahead=str(R.string.follow_road,spokenDistance(meters))
             announced = turn.index
             // This turn was already announced together with the previous one.
             stage = if(turn.index==grouped) 1 else 0
@@ -221,11 +262,11 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
         val speech = if (turn.index == announced && level > stage) {
             stage = level
             when {
-                level == 1 -> "In ${(meters/10.0).roundToInt()*10} Metern. $instruction"
+                level == 1 -> str(R.string.turn_in,(meters/10.0).roundToInt()*10,instruction,instruction.replaceFirstChar(Char::lowercase))
                 turn.arrow == "◎" -> null
                 gap != null && gap <= max(35.0,(speed ?: 5.0)*6) -> {
                     grouped=following.index
-                    "$instruction, dann ${following.text.replaceFirstChar(Char::lowercase)}"
+                    str(R.string.turn_then,instruction,following.text.replaceFirstChar(Char::lowercase))
                 }
                 else -> instruction
             }

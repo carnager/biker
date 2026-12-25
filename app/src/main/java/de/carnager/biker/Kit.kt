@@ -59,7 +59,7 @@ internal fun Page(title:String,close:()->Unit,back:()->Unit=close,content:@Compo
             Column(Modifier.safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth().heightIn(min=60.dp).padding(start=20.dp,end=8.dp),verticalAlignment=Alignment.CenterVertically) {
                     Text(title,Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
-                    IconAction(Symbol.Close,"Schließen",bikerColors.onSurface,click=close)
+                    IconAction(Symbol.Close,str(R.string.close),bikerColors.onSurface,click=close)
                 }
                 content()
             }
@@ -97,7 +97,7 @@ internal fun Confirm(title:String,text:String?,action:String,dismiss:()->Unit,da
     Prompt(title,dismiss,confirm={
         Button(onClick=run,colors=if(danger) ButtonDefaults.buttonColors(containerColor=bikerColors.error,contentColor=bikerColors.onError)
             else ButtonDefaults.buttonColors()) { Text(action) }
-    },cancel={TextButton(onClick=dismiss) { Text("Abbrechen") }},text=text?.let { { Text(it) } })
+    },cancel={TextButton(onClick=dismiss) { Text(str(R.string.cancel)) }},text=text?.let { { Text(it) } })
 }
 
 @Composable
@@ -157,7 +157,7 @@ internal fun SearchField(value:String,change:(String)->Unit,hint:String,modifier
     val keyboard=LocalSoftwareKeyboardController.current
     TextField(value,change,modifier.fillMaxWidth(),singleLine=true,shape=RoundedCornerShape(18.dp),
         placeholder={Text(hint,maxLines=1,overflow=TextOverflow.Ellipsis)},leadingIcon={Glyph(Symbol.Search,21.dp,accent)},
-        trailingIcon=if(value.isEmpty()) null else { { IconAction(Symbol.Close,"Suche löschen",bikerColors.onSurfaceVariant,click=clear) } },
+        trailingIcon=if(value.isEmpty()) null else { { IconAction(Symbol.Close,str(R.string.clear_search),bikerColors.onSurfaceVariant,click=clear) } },
         colors=TextFieldDefaults.colors(focusedContainerColor=bikerColors.surfaceContainer,unfocusedContainerColor=bikerColors.surfaceContainer,
             focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent,
             focusedTextColor=bikerColors.onSurface,unfocusedTextColor=bikerColors.onSurface),
@@ -180,7 +180,7 @@ internal fun Towns?.describe(place:Place):String {
     val town=this?.near(place.position).orEmpty()
     return when {
         town.isBlank() -> place.position.coordinates()
-        place.name=="Kartenpunkt" || place.name==town -> "$town · ${place.position.coordinates()}"
+        place.name==MAP_POINT || place.name==town -> "$town · ${place.position.coordinates()}"
         else -> town
     }
 }

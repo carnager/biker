@@ -3,7 +3,7 @@ package de.carnager.biker
 import org.junit.Assert.*
 import org.junit.Test
 
-class LibraryTest {
+class LibraryTest : GermanTest() {
     private val a = Place(Position(7.145, 51.259), "Büro")
     private val b = Place(Position(7.060697, 51.227742), "Vohwinkel")
 

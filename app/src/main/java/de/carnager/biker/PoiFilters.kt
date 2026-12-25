@@ -18,19 +18,19 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun CategoryPicker(selected:String?, dismiss:()->Unit, choose:(String?)->Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    Sheet("Was suchst du?",dismiss,action={
-        if(selected!=null) TextButton(onClick={choose(null)}) { Text("Auswahl aufheben") }
+    Sheet(str(R.string.what_for),dismiss,action={
+        if(selected!=null) TextButton(onClick={choose(null)}) { Text(str(R.string.clear_choice)) }
     }) {
-        SearchField(query,{query=it},"Café, Werkstatt, Bahnhof …",Modifier.padding(vertical=4.dp))
+        SearchField(query,{query=it},str(R.string.category_hint),Modifier.padding(vertical=4.dp))
         // The sheet keeps its height while typing.
         Column(Modifier.fillMaxWidth().fillMaxHeight(.8f).verticalScroll(rememberScrollState())) {
             @Composable fun chips(entries:List<String>,icons:Boolean) = FlowRow(horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                for(type in entries) Choice(type,type==selected,if(icons) symbolFor(type) else null) { choose(type) }
+                for(type in entries) Choice(categoryTitle(type),type==selected,if(icons) symbolFor(type) else null) { choose(type) }
             }
             if(query.isNotBlank()) {
                 val found=remember(query) { findCategories(query) }
                 Spacer(Modifier.height(8.dp))
-                if(found.isEmpty()) Text("Dafür gibt es keine Kategorie. Namen wie „Alnatura“ findest du über die Suche.",
+                if(found.isEmpty()) Text(str(R.string.no_category),
                     Modifier.padding(vertical=12.dp),color=bikerColors.onSurfaceVariant)
                 chips(found,true)
                 return@Column
@@ -43,7 +43,7 @@ internal fun CategoryPicker(selected:String?, dismiss:()->Unit, choose:(String?)
                         contentColor=if(on) bikerColors.onPrimary else accent) {
                         Column(Modifier.padding(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
                             Glyph(symbolFor(type),24.dp)
-                            Text(type,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis,
+                            Text(categoryTitle(type),fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis,
                                 autoSize=TextAutoSize.StepBased(10.sp,15.sp))
                         }
                     }
@@ -69,19 +69,20 @@ internal fun PoiFilters(selected:String?, onChange:(String?)->Unit) {
     key(selected) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=20.dp),
             horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-            if(selected!=null) Choice(selected,true,symbolFor(selected),remove=true) { onChange(null) }
-            Choice("Kategorien",false,Symbol.Grid) { picker=true }
-            for(type in commonCategories-listOfNotNull(selected).toSet()) Choice(type,false,symbolFor(type)) { onChange(type) }
+            if(selected!=null) Choice(categoryTitle(selected),true,symbolFor(selected),remove=true) { onChange(null) }
+            Choice(str(R.string.categories),false,Symbol.Grid) { picker=true }
+            for(type in commonCategories-listOfNotNull(selected).toSet()) Choice(categoryTitle(type),false,symbolFor(type)) { onChange(type) }
         }
     }
     if(picker) CategoryPicker(selected,{picker=false}) { picker=false; onChange(it) }
 }
 
 internal fun Address.asPlace()=Place(position,if(approximate && number.isNotEmpty()) "≈ $label" else label)
-internal fun Address.poiDetail(anchor:Position?, reference:String=""):String = buildList {
-    if (label!=category && !label.startsWith("$category · ")) add(detail)
+internal fun Address.poiDetail(anchor:Position?, fromCentre:Boolean=false):String = buildList {
+    if (street!=category && !street.startsWith("$category · ")) add(detail)
     if (anchor!=null) {
-        add(tourDistance(anchor.distance(position))+reference)
+        val away=tourDistance(anchor.distance(position))
+        add(if(fromCentre) str(R.string.from_map_centre,away) else away)
         add(anchor.directionTo(position))
     } else if (!label.endsWith(position.coordinates())) add(position.coordinates())
 }.joinToString(" · ")

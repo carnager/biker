@@ -6,7 +6,7 @@ import org.junit.Test
 import java.io.File
 import kotlinx.coroutines.runBlocking
 
-class NearbyTest {
+class NearbyTest : GermanTest() {
     @Test fun nearestOfEachCategoryBeforeMoreOfTheSameType() = runBlocking {
         val dir=java.nio.file.Files.createTempDirectory("nearby").toFile()
         try {

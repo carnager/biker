@@ -1,10 +1,14 @@
 package de.carnager.biker
 
+import androidx.annotation.StringRes
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.math.*
 
-enum class Lighting(val title: String) { AUTO("Automatisch"), DAY("Tag"), NIGHT("Nacht") }
+enum class Lighting(@param:StringRes private val label: Int) {
+    AUTO(R.string.automatic), DAY(R.string.day), NIGHT(R.string.night);
+    val title get() = str(label)
+}
 
 // Approximate solar altitude from UTC and position, independent of the phone's time zone.
 fun isNight(p: Position, instant: Instant): Boolean {

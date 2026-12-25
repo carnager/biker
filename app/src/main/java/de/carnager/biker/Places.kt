@@ -42,15 +42,15 @@ class Places(context: Context) {
 
 @Composable
 fun EditPlace(place: Place, saved: Boolean, dismiss: () -> Unit, save: (String?) -> Unit) {
-    var name by rememberSaveable { mutableStateOf(place.name) }
-    Prompt(if (saved) "Lesezeichen bearbeiten" else "Lesezeichen speichern",dismiss,
-        confirm = { Button(onClick = { save(name.trim()) }, enabled = name.isNotBlank()) { Text("Speichern") } },
+    var name by rememberSaveable { mutableStateOf(place.title) }
+    Prompt(if (saved) str(R.string.edit_bookmark) else str(R.string.save_bookmark),dismiss,
+        confirm = { Button(onClick = { save(name.trim()) }, enabled = name.isNotBlank()) { Text(str(R.string.save)) } },
         cancel = {
-            if (saved) TextButton(onClick = { save(null) },colors=ButtonDefaults.textButtonColors(contentColor=bikerColors.error)) { Text("Löschen") }
-            TextButton(onClick = dismiss) { Text("Abbrechen") }
+            if (saved) TextButton(onClick = { save(null) },colors=ButtonDefaults.textButtonColors(contentColor=bikerColors.error)) { Text(str(R.string.delete)) }
+            TextButton(onClick = dismiss) { Text(str(R.string.cancel)) }
         }) {
         OutlinedTextField(name, { name = it.take(80) }, singleLine = true, shape = RoundedCornerShape(16.dp),
-            label = { Text("Name") })
+            label = { Text(str(R.string.name)) })
     }
 }
 
@@ -69,9 +69,9 @@ fun CurrentPosition(iconOnly:Boolean=false, automatic:Boolean=false, choose: (Po
     var best by remember { mutableStateOf<Location?>(null) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
-            message = "Genauer Standort fehlt. Wähle eine Adresse oder einen Kartenpunkt."
+            message = str(R.string.location_denied)
         else if (manager.sources().isEmpty())
-            message = "Bitte Standort in den Einstellungen aktivieren."
+            message = str(R.string.location_off)
         else waiting = true
     }
     val latestChoose by rememberUpdatedState(choose)
@@ -88,14 +88,14 @@ fun CurrentPosition(iconOnly:Boolean=false, automatic:Boolean=false, choose: (Po
                 val fallback=best
                 if(fallback!=null) {
                     waiting=false
-                    message="Ungefährer Standort · ±${fallback.accuracy.toInt()} m"
+                    message=str(R.string.location_rough,fallback.accuracy.toInt())
                     latestChoose(Position(fallback.longitude,fallback.latitude))
                     return@LaunchedEffect
                 }
                 delay(1000)
             }
             waiting = false
-            message = "Kein Standort gefunden. Adresse eingeben oder lange auf die Karte drücken."
+            message = str(R.string.location_none)
         }
         DisposableEffect(Unit) {
             val listener = LocationListenerCompat { location ->
@@ -109,7 +109,7 @@ fun CurrentPosition(iconOnly:Boolean=false, automatic:Boolean=false, choose: (Po
                 waiting = false
                 val point = Position(location.longitude, location.latitude)
                 if (point.lat in -85.051128..85.051128) latestChoose(point)
-                else message = "Dein Standort liegt außerhalb der Kartenprojektion."
+                else message = str(R.string.location_outside)
             }
             if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
                 try {
@@ -119,7 +119,7 @@ fun CurrentPosition(iconOnly:Boolean=false, automatic:Boolean=false, choose: (Po
                     if (waiting) for(source in sources) manager.requestLocationUpdates(source, 1000L, 0f, listener)
                 } catch (_: SecurityException) {
                     waiting=false
-                    message="Standort nicht verfügbar. Bitte Start wählen."
+                    message=str(R.string.location_unavailable)
                 }
             }
             onDispose { manager.removeUpdates(listener) }
@@ -132,7 +132,7 @@ fun CurrentPosition(iconOnly:Boolean=false, automatic:Boolean=false, choose: (Po
     }
     if(iconOnly) {
         IconButton(onClick=locate,modifier=Modifier.semantics {
-            contentDescription=if(waiting) "Standortsuche abbrechen" else "Auf meinen Standort zentrieren"
+            contentDescription=if(waiting) str(R.string.location_cancel) else str(R.string.location_centre)
         }) {
             if(waiting) CircularProgressIndicator(Modifier.size(21.dp),strokeWidth=2.dp)
             else Glyph(Symbol.Locate,23.dp,accent)
@@ -145,7 +145,7 @@ fun CurrentPosition(iconOnly:Boolean=false, automatic:Boolean=false, choose: (Po
     TextButton(onClick=locate) {
         if(waiting) CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp) else Glyph(Symbol.Start)
         Spacer(Modifier.width(10.dp))
-        Text(if (waiting) "GPS wird gesucht · Abbrechen" else "Mein Standort")
+        Text(if (waiting) str(R.string.location_searching) else str(R.string.my_location))
     }
     message?.let { Text(it, Modifier.padding(horizontal=12.dp), style = MaterialTheme.typography.bodySmall) }
 }

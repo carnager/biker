@@ -53,6 +53,49 @@ class StopsTest : RoutingFixture() {
         assertTrue(at(start,21000).arrived)
     }
 
+    @Test fun arrivesBesideATinyRoute() {
+        fun m(east:Double,north:Double)=Position(start.lon+east/69670,start.lat+north/111250)
+        val here=m(0.0,17.0)
+        val tiny=Route(listOf(m(0.0,0.0),m(3.0,0.0)),3,1)
+        // Rerouted in a yard beside the road, and started there right away.
+        for(nav in listOf(Navigator(tiny,here),Navigator(tiny))) {
+            val g=nav.update(Fix(here,5.0,0))
+            assertTrue(g.arrived)
+            assertEquals("Ziel erreicht",g.announcement)
+        }
+        // A real stop is still ahead, or the destination is further away.
+        val stop=Stop(1,Place(m(3.0,0.0),"Bäckerei"))
+        assertFalse(Navigator(tiny.copy(stops=listOf(stop)),here).update(Fix(here,5.0,0)).arrived)
+        val far=m(0.0,40.0)
+        assertFalse(Navigator(tiny,far).update(Fix(far,5.0,0)).arrived)
+        // A round trip ends where it starts.
+        val round=Route(listOf(m(0.0,0.0),m(900.0,0.0),m(900.0,900.0),m(0.0,0.0)),3070,700,
+            stops=listOf(Stop(1,Place(m(900.0,0.0),ROUTE_POINT))))
+        assertFalse(Navigator(round,here).update(Fix(here,5.0,0)).arrived)
+        // A shaping point does not hold the arrival back.
+        val shaped=Navigator(tiny.copy(stops=listOf(Stop(1,Place(m(3.0,0.0),ROUTE_POINT)))),here)
+        assertTrue(shaped.update(Fix(here,5.0,0)).arrived)
+        assertEquals(1,shaped.visited)
+    }
+
+    @Test fun arrivesWhenStandingBesideTheDestination() {
+        fun m(east:Double,north:Double)=Position(start.lon+east/69670,start.lat+north/111250)
+        val route=Route(listOf(m(0.0,0.0),m(900.0,0.0)),900,200)
+        val door=m(900.0,40.0)
+        fun arrives(route:Route,at:Position,speed:Double?,accuracy:Double=5.0) =
+            Navigator(route,destination=door).update(Fix(at,accuracy,0,speed=speed)).arrived
+        assertTrue(arrives(route,m(900.0,30.0),0.0))
+        // Riding past on a parallel road, an unknown speed or a poor position prove nothing.
+        assertFalse(arrives(route,m(900.0,30.0),5.0))
+        assertFalse(arrives(route,m(900.0,30.0),null))
+        assertFalse(arrives(route,m(900.0,30.0),0.0,20.0))
+        assertFalse(arrives(route,m(900.0,80.0),0.0))
+        assertFalse(arrives(route.copy(stops=listOf(Stop(1,Place(m(500.0,0.0),"Bäckerei")))),m(900.0,30.0),0.0))
+        // Waiting in the yard before a round trip.
+        val round=Route(listOf(m(900.0,20.0),m(0.0,0.0),m(900.0,20.0)),1800,400,stops=listOf(Stop(1,Place(m(0.0,0.0),ROUTE_POINT))))
+        assertFalse(arrives(round,m(900.0,42.0),0.0))
+    }
+
     @Test fun cameraAndLight() {
         assertTrue(rideZoom(20)>rideZoom(100) && rideZoom(100)>rideZoom(500))
         assertEquals(350.0,smoothBearing(350.0,null),0.01)

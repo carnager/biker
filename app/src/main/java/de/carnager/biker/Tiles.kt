@@ -3,7 +3,6 @@ package de.carnager.biker
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.Locale
 import java.util.zip.GZIPInputStream
 import kotlin.math.*
 import kotlinx.coroutines.*
@@ -36,7 +35,7 @@ data class Tile(val x: Int, val y: Int) {
 
 data class Area(val tile: Tile, val square: Square, val needsMap: Boolean, val needsRoads: Boolean) {
     val id get() = "${tile.id}-${square.lon}-${square.lat}"
-    val title get() = String.format(Locale.GERMANY, "Gebiet %.2f° / %.2f°", tile.center.lat, tile.center.lon)
+    val title get() = str(R.string.area_at,decimal(tile.center.lat,2),decimal(tile.center.lon,2))
 }
 
 data class Coverage(val tiles: Set<Tile> = emptySet(), val roads: Set<Square> = emptySet(), val legacy:Boolean=false) {
@@ -128,7 +127,7 @@ class TileStore(private val root: File) {
                     try {
                         ensureActive()
                         File(stage, file(path).name).writeBytes(fetch("$base$path.pbf", true))
-                        progress("Kachel ${done.incrementAndGet()} von 85")
+                        progress(str(R.string.tile_progress,done.incrementAndGet()))
                     } finally { gate.release() }
                 }
             }
@@ -147,7 +146,7 @@ class TileStore(private val root: File) {
             val installed = read()
             fun progress(text: String) = report(if (areas.size==1) text else "${i+1}/${areas.size} · $text")
             if (area.needsRoads && area.square !in installed.roads) {
-                progress("Routingdaten werden geladen …")
+                progress(str(R.string.routing_loading))
                 area.square.install(routing)
             }
             if (area.needsMap && area.tile !in installed.tiles) download(area.tile, budget, ::progress)

@@ -37,7 +37,7 @@ internal object Downloads {
     suspend fun fetch(context:Context,place:Place,progress:(String)->Unit) {
         check(state.value==null)
         start(context,listOf(place))
-        state.first { s -> s?.let { progress(it.detail.ifEmpty { "Download läuft …" }) }; s==null }
+        state.first { s -> s?.let { progress(it.detail.ifEmpty { str(R.string.download_running) }) }; s==null }
         check(result.value?.failed?.isEmpty()==true)
     }
     fun cancel(context:Context) { context.stopService(Intent(context,DownloadService::class.java)) }
@@ -82,17 +82,17 @@ class DownloadService : Service() {
         val open=Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val stop=Intent(this,DownloadService::class.java).setAction("stop")
         return Notification.Builder(this,"downloads").setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Biker · Offline-Karten")
-            .setContentText(state?.let { "${it.done+1}/${it.total} · ${it.current}" } ?: "Download")
+            .setContentTitle(str(R.string.download_title))
+            .setContentText(state?.let { "${it.done+1}/${it.total} · ${it.current}" } ?: str(R.string.download_short))
             .setProgress(state?.total ?: 0,state?.done ?: 0,state==null)
             .setOngoing(true).setOnlyAlertOnce(true)
             .setContentIntent(PendingIntent.getActivity(this,3,open,flags))
-            .addAction(Notification.Action.Builder(null,"Abbrechen",PendingIntent.getService(this,3,stop,flags)).build())
+            .addAction(Notification.Action.Builder(null,str(R.string.cancel),PendingIntent.getService(this,3,stop,flags)).build())
             .build()
     }
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
         val manager=getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel("downloads","Kartendownload",NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel("downloads",str(R.string.download_channel),NotificationManager.IMPORTANCE_LOW))
         val first=notification(Downloads.state.value)
         if(Build.VERSION.SDK_INT>=29) startForeground(3,first,ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(3,first)
         if(intent?.action=="stop" || Downloads.state.value==null) { stopSelf(); return START_NOT_STICKY }

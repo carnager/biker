@@ -18,10 +18,16 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.json.JSONArray
 import java.util.Locale
+import androidx.annotation.StringRes
 
-enum class Shortcut(val title: String) { HOME("Zuhause"), WORK("Arbeit") }
+enum class Shortcut(@param:StringRes private val label: Int, @param:StringRes private val editing: Int, @param:StringRes private val removing: Int) {
+    HOME(R.string.home,R.string.edit_home,R.string.remove_home), WORK(R.string.work,R.string.edit_work,R.string.remove_work);
+    val title get() = str(label)
+    val edit get() = str(editing)
+    val remove get() = str(removing)
+}
 data class Journey(val start: Place, val end: Place, val profile: Profile, val stops: List<Place> = emptyList()) {
-    val label get() = (listOf(start)+stops+end).joinToString(" → ") { it.name }
+    val label get() = (listOf(start)+stops+end).joinToString(" → ") { it.title }
     fun sameAs(other: Journey) = start.position == other.start.position &&
         end.position == other.end.position && profile == other.profile &&
         stops.map { it.position } == other.stops.map { it.position }
@@ -94,7 +100,7 @@ class Library(context: Context) {
     }
 
     fun rememberDestination(place: Place) {
-        if (enabled && place.name != "Mein Standort") updateHistory(history.withRecent(place))
+        if (enabled && place.name != MY_LOCATION) updateHistory(history.withRecent(place))
     }
 
     fun updateHistory(value: List<Place>) {
@@ -122,9 +128,9 @@ fun LibraryScreen(
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var clear by remember { mutableStateOf(false) }
-    Page("Meine Orte",dismiss) {
+    Page(str(R.string.my_places),dismiss) {
         PrimaryTabRow(selectedTabIndex = page,containerColor=bikerColors.surface) {
-            listOf("Orte", "Strecken", "Verlauf").forEachIndexed { index, text ->
+            listOf(str(R.string.places), str(R.string.routes), str(R.string.history)).forEachIndexed { index, text ->
                 Tab(selected = page == index, onClick = { page = index }, text = { Text(text) })
             }
         }
@@ -134,62 +140,62 @@ fun LibraryScreen(
                     0 -> {
                         items(Shortcut.entries) { slot ->
                             val place = library.shortcuts[slot]
-                            Entry(slot.title,place?.name ?: "Noch nicht festgelegt",if(slot==Shortcut.HOME) Symbol.Home else Symbol.Work,
+                            Entry(slot.title,place?.title ?: str(R.string.not_set),if(slot==Shortcut.HOME) Symbol.Home else Symbol.Work,
                                 click={ if (place == null) configure(slot) else select(place) }) {
-                                if(place==null) TextButton(onClick = { configure(slot) }) { Text("Festlegen") }
-                                else IconAction(Symbol.Edit,"${slot.title} ändern") { configure(slot) }
+                                if(place==null) TextButton(onClick = { configure(slot) }) { Text(str(R.string.set)) }
+                                else IconAction(Symbol.Edit,slot.edit) { configure(slot) }
                             }
                         }
                         item {
                             Row(Modifier.fillMaxWidth().padding(start = 20.dp,end=8.dp,top=10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Heading("Lesezeichen", Modifier.weight(1f))
-                                TextButton(onClick = add) { Glyph(Symbol.Plus,17.dp); Spacer(Modifier.width(6.dp)); Text("Ort hinzufügen") }
+                                Heading(str(R.string.bookmarks), Modifier.weight(1f))
+                                TextButton(onClick = add) { Glyph(Symbol.Plus,17.dp); Spacer(Modifier.width(6.dp)); Text(str(R.string.add_place)) }
                             }
                         }
                         if(favorites.isEmpty()) item {
-                            Text("Lieblingscafé, Werkstatt, Freunde: Was du hier speicherst, ist mit einem Tipp dein Ziel.",
+                            Text(str(R.string.bookmarks_hint),
                                 Modifier.padding(horizontal=20.dp,vertical=6.dp),fontSize=14.sp,lineHeight=20.sp,color=bikerColors.onSurfaceVariant)
                         }
                         items(favorites) { place ->
-                            Entry(place.name,remember(place,towns) { towns.describe(place) },Symbol.Bookmark,click={ select(place) }) {
-                                IconAction(Symbol.Edit,"${place.name} bearbeiten") { edit(place) }
+                            Entry(place.title,remember(place,towns) { towns.describe(place) },Symbol.Bookmark,click={ select(place) }) {
+                                IconAction(Symbol.Edit,str(R.string.edit_item,place.title)) { edit(place) }
                             }
                         }
                     }
                     1 -> {
                         if (library.routes.isEmpty()) item {
-                            Empty(Symbol.Route,"Noch keine Strecken","Plane eine Route und tippe auf „Merken“. Start, Ziel, Zwischenziele und Profil bleiben gespeichert.")
+                            Empty(Symbol.Route,str(R.string.no_routes),str(R.string.no_routes_hint))
                         }
                         items(library.routes) { journey ->
                             Entry(journey.label,journey.profile.title,Symbol.Route,click={ restore(journey) }) {
-                                IconAction(Symbol.Trash,"Strecke entfernen",bikerColors.onSurfaceVariant) { library.toggleRoute(journey) }
+                                IconAction(Symbol.Trash,str(R.string.remove_route),bikerColors.onSurfaceVariant) { library.toggleRoute(journey) }
                             }
                         }
                     }
                     2 -> {
                         item {
-                            Entry("Letzte Ziele speichern","Bis zu 30 Ziele, nur auf diesem Gerät",Symbol.Clock,click={ library.toggleHistory() }) {
+                            Entry(str(R.string.keep_history),str(R.string.keep_history_hint),Symbol.Clock,click={ library.toggleHistory() }) {
                                 Switch(library.enabled, null, Modifier.padding(end=12.dp))
                             }
                         }
                         if (library.history.isEmpty()) item {
-                            Text("Noch keine letzten Ziele",Modifier.padding(20.dp),color=bikerColors.onSurfaceVariant)
+                            Text(str(R.string.no_history),Modifier.padding(20.dp),color=bikerColors.onSurfaceVariant)
                         } else item {
                             Row(Modifier.fillMaxWidth().padding(start = 20.dp,end=8.dp,top=10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Heading("Letzte Ziele", Modifier.weight(1f))
-                                TextButton(onClick = { clear = true }) { Text("Alle löschen") }
+                                Heading(str(R.string.recent), Modifier.weight(1f))
+                                TextButton(onClick = { clear = true }) { Text(str(R.string.delete_all)) }
                             }
                         }
                         items(library.history) { place ->
-                            Entry(place.name,remember(place,towns) { towns.describe(place) },Symbol.Pin,click={ select(place) }) {
-                                IconAction(Symbol.Close,"${place.name} aus dem Verlauf entfernen",bikerColors.onSurfaceVariant) { library.updateHistory(library.history - place) }
+                            Entry(place.title,remember(place,towns) { towns.describe(place) },Symbol.Pin,click={ select(place) }) {
+                                IconAction(Symbol.Close,str(R.string.remove_from_history,place.title),bikerColors.onSurfaceVariant) { library.updateHistory(library.history - place) }
                             }
                         }
                     }
                 }
             }
         }
-        if (clear) Confirm("Alle letzten Ziele löschen?","Lesezeichen und gespeicherte Strecken bleiben erhalten.","Löschen",{ clear=false }) {
+        if (clear) Confirm(str(R.string.clear_history_title),str(R.string.clear_history_text),str(R.string.delete),{ clear=false }) {
             library.updateHistory(emptyList()); clear = false
         }
     }

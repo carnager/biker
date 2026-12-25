@@ -46,10 +46,10 @@ internal fun SimulationPanel(sim:Simulation,following:Boolean,center:()->Unit,
     val ride=sim.ride
     Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=6.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text("Simulation",fontWeight=FontWeight.Bold,fontSize=16.sp)
+            Text(str(R.string.simulation),fontWeight=FontWeight.Bold,fontSize=16.sp)
             Spacer(Modifier.weight(1f))
             Text(ride.guidance.remaining?.let { tourDistance(it.toDouble()) }.orEmpty(),fontSize=14.sp)
-            TextButton(onClick=stop) { Text("Beenden") }
+            TextButton(onClick=stop) { Text(str(R.string.stop_action)) }
         }
         if(sim.status.isNotEmpty()) Text(sim.status,fontSize=14.sp)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,
@@ -62,33 +62,33 @@ internal fun SimulationPanel(sim:Simulation,following:Boolean,center:()->Unit,
                 }
             },contentPadding=PaddingValues(horizontal=12.dp)) {
                 Text(when {
-                    ride.guidance.arrived -> "Neustart"
-                    sim.blocked -> "Zur Strecke"
-                    sim.paused -> "Weiter"
-                    else -> "Pause"
+                    ride.guidance.arrived -> str(R.string.restart)
+                    sim.blocked -> str(R.string.sim_back)
+                    sim.paused -> str(R.string.resume)
+                    else -> str(R.string.pause)
                 })
             }
             TextButton(onClick={ sim.rate=when(sim.rate) { 1->4; 4->12; else->1 } }) { Text("${sim.rate}×") }
-            TextButton(onClick={sim.menu=true}) { Text("Tests") }
+            TextButton(onClick={sim.menu=true}) { Text(str(R.string.sim_tests)) }
             IconButton(onClick=center,modifier=Modifier.semantics {
-                contentDescription=if(following) "Übersicht" else "Zentrieren"
+                contentDescription=if(following) str(R.string.overview) else str(R.string.centre)
             }) { Glyph(if(following) Symbol.Fit else Symbol.Locate) }
         }
     }
-    if(sim.menu) Sheet("Simulation testen",{sim.menu=false}) {
+    if(sim.menu) Sheet(str(R.string.sim_menu),{sim.menu=false}) {
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             val turn=sim.nextTurn()
-            Text(if(turn==null) "Keine Abbiegung vor dem nächsten Stopp oder Ziel."
-                else "18 km/h, ohne GPS und Aufzeichnung. Das Tempo ändert nur die Wiedergabe.",fontSize=14.sp,color=bikerColors.onSurfaceVariant)
+            Text(if(turn==null) str(R.string.sim_no_turn)
+                else str(R.string.sim_about),fontSize=14.sp,color=bikerColors.onSurfaceVariant)
             @Composable fun test(symbol:Symbol,title:String,on:Boolean,run:()->Unit) = FilledTonalButton(onClick=run,enabled=on,
                 modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) {
                 Glyph(symbol,20.dp)
                 Text(title,Modifier.weight(1f).padding(start=12.dp))
             }
-            test(Symbol.Nav,"Zur nächsten Abbiegung",sim.canTest && turn!=null) { sim.menu=false;sim.approach(false) }
-            test(Symbol.Route,"Abbiegung verpassen",sim.canTest && turn!=null) { sim.menu=false;sim.approach(true) }
-            test(Symbol.Locate,"GPS-Versatz testen",sim.canTest) { sim.menu=false;sim.drift() }
-            test(Symbol.Reset,"Von vorn beginnen",true,restart)
+            test(Symbol.Nav,str(R.string.sim_next),sim.canTest && turn!=null) { sim.menu=false;sim.approach(false) }
+            test(Symbol.Route,str(R.string.sim_miss),sim.canTest && turn!=null) { sim.menu=false;sim.approach(true) }
+            test(Symbol.Locate,str(R.string.sim_test_offset),sim.canTest) { sim.menu=false;sim.drift() }
+            test(Symbol.Reset,str(R.string.sim_again),true,restart)
         }
     }
 }

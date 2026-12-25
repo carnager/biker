@@ -9,7 +9,6 @@ import android.location.*
 import android.os.*
 import android.widget.Toast
 import java.io.*
-import java.util.Locale
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -61,13 +60,12 @@ class Recorder : Service(), LocationListener {
         fun action(command: String) = PendingIntent.getService(this,ID,Intent(this,Recorder::class.java).setAction(command),flags)
         val open=Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         return Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setContentTitle(if(state.paused) "Biker · Aufnahme pausiert" else "Biker · Tour wird aufgezeichnet")
-            .setContentText(if(state.position==null) "Warte auf GPS" else String.format(Locale.GERMANY,
-                "%.2f km · %d min",state.meters/1000,state.seconds/60))
+            .setContentTitle(if(state.paused) str(R.string.rec_paused) else str(R.string.rec_running))
+            .setContentText(if(state.position==null) str(R.string.gps_wait) else "${decimal(state.meters/1000,2)} km · ${state.seconds/60} min")
             .setOngoing(true).setOnlyAlertOnce(true)
             .setContentIntent(PendingIntent.getActivity(this,ID,open,flags))
-            .addAction(Notification.Action.Builder(null,if(state.paused) "Weiter" else "Pause",action(TOGGLE)).build())
-            .addAction(Notification.Action.Builder(null,"Beenden",action(END)).build()).build()
+            .addAction(Notification.Action.Builder(null,if(state.paused) str(R.string.resume) else str(R.string.pause),action(TOGGLE)).build())
+            .addAction(Notification.Action.Builder(null,str(R.string.stop_action),action(END)).build()).build()
     }
 
     @SuppressLint("MissingPermission")
@@ -88,7 +86,7 @@ class Recorder : Service(), LocationListener {
             intent?.action==END || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED -> stopSelf()
             intent?.action==START && state==null -> try {
                 val new=Recording(TourStore(noBackupFilesDir).create())
-                notifications.createNotificationChannel(NotificationChannel(CHANNEL,"Tourenaufzeichnung",NotificationManager.IMPORTANCE_LOW))
+                notifications.createNotificationChannel(NotificationChannel(CHANNEL,str(R.string.rec_channel),NotificationManager.IMPORTANCE_LOW))
                 startForeground(ID,notification(new))
                 active.value=new
                 writer=new.file.bufferedWriterAppend()
@@ -106,7 +104,7 @@ class Recorder : Service(), LocationListener {
     }
 
     private fun failed() {
-        Toast.makeText(this,"Aufnahme beendet. Speicher prüfen.",Toast.LENGTH_LONG).show()
+        Toast.makeText(this,str(R.string.rec_failed),Toast.LENGTH_LONG).show()
         stopSelf()
     }
     override fun onLocationChanged(location: Location) {

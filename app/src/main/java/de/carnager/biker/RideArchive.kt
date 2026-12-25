@@ -66,7 +66,7 @@ internal class RideArchive(root: File) {
             for (turn in r.turns) {
                 writeInt(turn.index)
                 writeUTF(turn.arrow)
-                writeUTF(turn.text)
+                writeUTF(turn.code)
             }
             writeInt(r.stops.size)
             for (stop in r.stops) {

@@ -150,8 +150,8 @@ fun MapTools(cards:()->Unit, places:()->Unit, tours:()->Unit, settings:()->Unit,
             Row(Modifier.heightIn(min=48.dp).padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 Glyph(Symbol.Bike,26.dp,lime)
-                if(!compact) Text("Karten",fontSize=15.sp,fontWeight=FontWeight.Bold)
-                else Box(Modifier.semantics { contentDescription="Offline-Karten" }) { Glyph(Symbol.Map,19.dp) }
+                if(!compact) Text(str(R.string.maps),fontSize=15.sp,fontWeight=FontWeight.Bold)
+                else Box(Modifier.semantics { contentDescription=str(R.string.offline_maps) }) { Glyph(Symbol.Map,19.dp) }
             }
         }
         if(showPlaces || live!=null) Surface(shape=CircleShape,color=bikerColors.surface,contentColor=accent,shadowElevation=5.dp) {
@@ -159,7 +159,7 @@ fun MapTools(cards:()->Unit, places:()->Unit, tours:()->Unit, settings:()->Unit,
                 if(showPlaces) {
                     TextButton(onClick=places,contentPadding=PaddingValues(horizontal=10.dp)) {
                         Glyph(Symbol.Bookmark,17.dp)
-                        Text(" Orte")
+                        Text(" "+str(R.string.places))
                     }
                     VerticalDivider(Modifier.height(18.dp))
                 }
@@ -167,12 +167,12 @@ fun MapTools(cards:()->Unit, places:()->Unit, tours:()->Unit, settings:()->Unit,
                     contentColor=if(live==null) bikerColors.primary else Color.White) {
                     Row(Modifier.heightIn(min=48.dp).padding(horizontal=11.dp),verticalAlignment=Alignment.CenterVertically) {
                         if(live==null) Glyph(Symbol.Route,18.dp)
-                        Text(live ?: " Touren",style=MaterialTheme.typography.labelLarge,maxLines=1)
+                        Text(live ?: (" "+str(R.string.tours)),style=MaterialTheme.typography.labelLarge,maxLines=1)
                     }
                 }
                 if(showPlaces) {
                     VerticalDivider(Modifier.height(18.dp))
-                    IconButton(onClick=settings,modifier=Modifier.semantics { contentDescription="Einstellungen" }) {
+                    IconButton(onClick=settings,modifier=Modifier.semantics { contentDescription=str(R.string.settings) }) {
                         Glyph(Symbol.Settings,19.dp)
                     }
                 }
