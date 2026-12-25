@@ -24,3 +24,18 @@ Bei A bis C erkannte der Test keine ungeplanten Aus- oder Wiedereinstiege. Die O
 Alle 16 Kombinationen aus den vier Profilen und A bis D bestehen die Geometrieprüfung mit demselben Segment. A nutzt 6.546 m der Trasse, B 5.600 m und C 1.876 m. Bei B führen Alltag und Schnell über 6.048 m mit 173 m Pflaster. Entspannt und Sportlich kommen auf 6.131 m mit 15 m Pflaster. Die Angaben zum Belag stammen aus der eingebetteten Engine.
 
 Bei D verliefen 28 m des ursprünglichen 144-m-Vorschlags entgegen der erfassten Einbahnrichtung ohne ausgewiesene Fahrradfreigabe. Mit dem höheren Zuschlag für solche Abschnitte nehmen alle vier Profile die 399 m lange östliche Umfahrung in Fahrtrichtung. Der gesperrte Fußweg wird weiterhin gemieden.
+
+## Verkehrsschätzung im Profil, 25.12.2026
+
+Bis Version 2.2 ließen die Profile die Verkehrsschätzung ungenutzt. BRouter gibt ungenutzte Merkmale nicht aus, deshalb fehlte sie auch in der Kartenfarbe **Verkehr**. Summen über 96 Fahrten aus `benchmark.py` mit demselben Segment:
+
+| Profil | Länge | Hauptstraße | Viel Verkehr | Autofrei |
+| --- | ---: | ---: | ---: | ---: |
+| Alltag | 684,9 → 693,6 km | 8,0 → 6,3 % | 7,0 → 4,2 % | 45,1 → 47,7 % |
+| Schnell | unverändert | 25,3 % | 18,0 % | 30,4 % |
+| Entspannt | 705,7 → 710,1 km | 2,4 → 2,7 % | 5,1 → 2,4 % | 51,3 → 53,6 % |
+| Sportlich | 672,9 → 680,5 km | 6,1 → 5,6 % | 7,1 → 4,3 % | 39,6 → 42,3 % |
+
+Je Profil außer Schnell wird eine von 96 Fahrten mehr als 20 % länger. Ein höheres Gewicht für Klasse 4 brachte Entspannt einen Umweg von 64 % ohne weniger Verkehr und wurde verworfen.
+
+Sportlich rechnete bisher mit der 1,65-fachen Leistung und zeigte dadurch auf gleicher Strecke rund 25 % weniger Zeit. Jetzt gilt für alle Profile die Leistung des Rads.

@@ -91,16 +91,18 @@ Für Installationen bis 1.4 bleibt das frühere Erweiterungsarchiv auf dem Serve
 
 ## Routenprofil und Vorlieben ab 0.8
 
-Biker berechnet zuerst das gewählte Profil und zeigt die Strecke an, sobald sie bereit ist. Die übrigen Profile folgen im Hintergrund. Ein Tipp auf eine Profilkarte oder die orange Linie wechselt die Strecke. Eine Alternative erscheint nur bei einem spürbaren Vorteil. Bei unterschiedlichen Leistungsannahmen steht die absolute Zeit mit der angenommenen Leistung anstelle einer Zeitersparnis.
+Biker berechnet zuerst das gewählte Profil und zeigt die Strecke an, sobald sie bereit ist. Die übrigen Profile folgen im Hintergrund. Ein Tipp auf eine Profilkarte oder die orange Linie wechselt die Strecke. Eine Alternative erscheint nur bei einem spürbaren Vorteil. Alle Profile rechnen mit derselben Leistung. Ein Zeitunterschied kommt daher immer von der Strecke.
 
 Auf den Fahrradknopf im Planer tippen, vor oder nach der Zielwahl. In der Profilauswahl zeigt Biker pro Strecke Distanz, geschätzte Zeit und Anstieg. Ein Profil antippen, um Höhenverlauf, Beläge sowie Radweg- und Hauptstraßenlänge anzusehen. **Übernehmen** zeigt die gewählte Strecke blau und eine abweichende Alternative orange.
 
 - **Alltag** bevorzugt Radwege, ausgewiesene Radverbindungen und Fahrradstraßen.
 - **Schnell** übernimmt die zeitlich günstigere Variante aus Alltag und einem Profil mit geringeren Zuschlägen für befestigte Straßen. Bei Zeitgleichheit zählt die kürzere Strecke. Gespeicherte Direkt-Routen bleiben kompatibel.
 - **Entspannt** gewichtet Hauptstraßen, schlechte Oberflächen und Anstiege stärker.
-- **Sportlich** bevorzugt glatte Beläge und lässt mehr Steigung zu. Die Zeitschätzung verwendet das 1,65-Fache der Leistung des gewählten Rads, bei Stadt & Trekking 165 W statt 100 W. Ein Zeitvorteil kann daher auch von der angenommenen Leistung kommen.
+- **Sportlich** bevorzugt glatte Beläge und lässt mehr Steigung zu.
 
-**Steile Anstiege**, **Kopfsteinpflaster und raue Wege** und **Hauptstraßen** lassen sich für alle Profile abwerten. Das sind Vorlieben und keine Sperren. Die App speichert die Einstellungen lokal und verwendet sie auch beim Neuberechnen während einer Fahrt. Gespeicherte Strecken nutzen ihr jeweiliges Profil mit den aktuellen Vorlieben.
+Außer **Schnell** meiden alle Profile Straßen mit hoher Verkehrsschätzung, **Entspannt** am stärksten. Baulich getrennte Radwege sind davon ausgenommen, Radfahrstreifen zählen halb.
+
+**Steile Anstiege**, **Kopfsteinpflaster und raue Wege** und **Hauptstraßen** lassen sich für alle Profile abwerten. **Hauptstraßen** erfasst auch andere Straßen mit hoher Verkehrsschätzung. Das sind Vorlieben und keine Sperren. Die App speichert die Einstellungen lokal und verwendet sie auch beim Neuberechnen während einer Fahrt. Gespeicherte Strecken nutzen ihr jeweiliges Profil mit den aktuellen Vorlieben.
 
 Unter **Persönliche Kartenpunkte** auf **+ Bevorzugen** oder **+ Meiden** tippen und lange auf die Karte drücken. Grüne Punkte nahe der Route werden als mögliche Zwischenpunkte in Streckenreihenfolge geprüft. Biker versucht bis zu fünf gleichzeitig und gegebenenfalls den nächstgelegenen allein. Die Variante darf höchstens 20 % länger sein und 30 % mehr Zeit beanspruchen. Rote Punkte erhöhen die Kosten im Umkreis von 45 Metern. Im selben Menü lassen sich Punkte entfernen.
 

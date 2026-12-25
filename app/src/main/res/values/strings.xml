@@ -467,7 +467,6 @@
     <string name="more_gravel">%1$s more unpaved</string>
     <string name="shorter">%1$s shorter</string>
     <string name="longer">%1$s longer</string>
-    <string name="minutes_at_power">%1$s min at %2$s W</string>
     <string name="similar_time">Similar riding time</string>
     <string name="surface_paved">Asphalt / paved</string>
     <string name="surface_stones">Cobbles / setts</string>
@@ -496,7 +495,7 @@
     <string name="profile_relaxed">Relaxed</string>
     <string name="profile_relaxed_about">Quiet paths, few climbs and little traffic</string>
     <string name="profile_sport">Sporty</string>
-    <string name="profile_sport_about">Smooth surface, climbs allowed · 165 W</string>
+    <string name="profile_sport_about">Smooth surface, climbs allowed</string>
     <string name="bike_city">City &amp; touring</string>
     <string name="bike_city_about">Balanced</string>
     <string name="bike_ebike">E-bike</string>

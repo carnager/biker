@@ -24,7 +24,11 @@ class TerrainTest : RoutingFixture() {
         val flatter = Router.plan(dir,a,b,prefs=Preferences(flat=true))
         val quiet = Router.plan(dir,a,b,prefs=Preferences(quiet=true))
         assertNotEquals(flatter.points,quiet.points)
-        assertTrue(quiet.terrain!!.majorMeters < baseline.terrain!!.majorMeters / 2)
+        // Everyday already avoids most of it. Fast shows what the switch does.
+        assertTrue(quiet.terrain!!.majorMeters <= baseline.terrain!!.majorMeters)
+        val direct = Router.plan(dir,a,b,Profile.DIRECT)
+        val quietDirect = Router.plan(dir,a,b,Profile.DIRECT,Preferences(quiet=true))
+        assertTrue(quietDirect.terrain!!.majorMeters < direct.terrain!!.majorMeters / 2)
         assertEquals(baseline,Router.plan(dir,a,b))
         val start = Position(7.120756,51.262089)
         val end = Position(7.195,51.277)

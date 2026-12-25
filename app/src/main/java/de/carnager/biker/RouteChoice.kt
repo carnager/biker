@@ -4,8 +4,6 @@ import kotlin.math.*
 
 internal fun planOrder(selected: Profile) = listOf(selected) + Profile.entries.filter { it != selected }
 
-// Only Sport uses a different rider power in the bundled routing profiles.
-internal val Profile.watts get() = if (this==Profile.SPORT) 165 else 100
 internal val Route.minutes get() = (seconds*Pace.factor/60.0).roundToInt().coerceAtLeast(1)
 // Share of the route away from noticeable car traffic.
 internal val Route.calmShare get() = terrain?.takeIf { it.comfort.isNotEmpty() }?.let {
@@ -37,12 +35,12 @@ internal fun Map<Profile,Route>.bestAlternative(selected:Profile):Profile? {
             val climb=if (a?.climb!=null && b?.climb!=null) a.climb-b.climb else 0
             val roads=if (a!=null && b!=null) (a.majorMeters-b.majorMeters)/200.0 +
                 (r.cycleShare!!-base.cycleShare!!)/10.0 else 0.0
-            val time=if (choice.watts==selected.watts) (base.seconds-r.seconds)/60.0 else 0.0
+            val time=(base.seconds-r.seconds)/60.0
             choice to time + (base.meters-r.meters)/650.0 + roads + climb/12.0
         }.filter { it.second>=1.0 }.maxByOrNull { it.second }?.first
 }
 
-internal fun Route.changesFrom(base:Route, profile:Profile, selected:Profile):String {
+internal fun Route.changesFrom(base:Route):String {
     val time=minutes-base.minutes
     val details=mutableListOf<String>()
     val a=base.terrain
@@ -62,7 +60,6 @@ internal fun Route.changesFrom(base:Route, profile:Profile, selected:Profile):St
     if(details.isEmpty() && abs(meters-base.meters)>=40)
         details += str(if(meters<base.meters) R.string.shorter else R.string.longer,routeLength(abs(meters-base.meters)))
     val duration=when {
-        profile.watts!=selected.watts -> str(R.string.minutes_at_power,minutes,profile.watts)
         time>0 -> "+"+str(R.string.minutes,time)
         time<0 -> "−"+str(R.string.minutes,-time)
         else -> str(R.string.similar_time)

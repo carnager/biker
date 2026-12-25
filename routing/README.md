@@ -29,3 +29,20 @@ D prüft zusätzlich die Wegattribute und schließt die Geometrie des gesperrten
 ## Biker 0.8
 
 Nach der Vorbereitung führt `python3 routing/check_profiles.py` die vier unabhängigen Geometrieprüfungen für jedes der vier generierten Profile aus. Bei D wird zusätzlich die Einbahnrichtung geprüft. Die Kotlin-Tests prüfen die eingebettete Engine mit Profilwechsel, Vermeidungsoptionen, persönlichen Punkten und Höhen- und Belagsdaten.
+
+## Routenvergleich über viele Fahrten
+
+```sh
+python3 routing/benchmark.py          # mit dem gespeicherten Stand vergleichen
+python3 routing/benchmark.py --save   # neuen Stand übernehmen
+```
+
+Berechnet 96 feste Fahrten aus [cases/trips.json](cases/trips.json) mit allen vier Profilen, etwa zehn Sekunden lang. Es sind Verbindungen zwischen Orten und Stadtteilen sowie zufällige Punkte in zwölf Städten zwischen Wuppertal, Dortmund und Lüdenscheid. Eigene Strecken lassen sich dort mit Name, Start und Ziel ergänzen. Danach den Stand einmal neu speichern, bevor sich am Profil etwas ändert.
+
+Nach jeder Änderung an `scripts/direct.py` zuerst das Skript und dann den Vergleich ausführen. Neben den Summen stehen die Fahrten mit den größten Umwegen, denn Durchschnitte verdecken einzelne schlechte Strecken.
+
+- **Hauptstraße:** trunk, primary und secondary ohne getrennten Radweg.
+- **Viel Verkehr:** Verkehrsschätzung ab Klasse 5 ohne getrennten Radweg oder Radfahrstreifen.
+- **Autofrei:** Wege ohne Autos, getrennte Radwege und Fahrradstraßen.
+
+Der Verkehr ist eine Schätzung aus den BRouter-Daten. Das Profil und der Vergleich nutzen dieselbe Schätzung. Die Zahlen zeigen also, ob eine Änderung wirkt, und nicht, wie sich die Strecke fährt. Dafür braucht es bekannte Strecken und den Vergleich mit Cyclers.

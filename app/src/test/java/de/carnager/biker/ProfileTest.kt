@@ -23,6 +23,22 @@ class ProfileTest : RoutingFixture() {
         }
     }
 
+    // Checks the real engine: it drops every tag that a profile does not use.
+    @Test fun trafficEstimatesReachTheMapAndTheCost() {
+        val start=Position(7.18815,51.25175)
+        val end=Position(7.09857,51.25639)
+        fun busy(route:Route)=route.terrain!!.comfort.withIndex()
+            .filter { it.value==Comfort.BUSY }.sumOf { (i,_) -> route.points[i].distance(route.points[i+1]) }
+        val direct=Router.plan(dir,start,end,Profile.DIRECT)
+        // Busy tertiary roads count as well, not only main roads.
+        assertTrue(busy(direct)>direct.terrain!!.majorMeters+1000)
+        for(profile in listOf(Profile.EVERYDAY,Profile.RELAXED,Profile.SPORT)) {
+            val route=Router.plan(dir,start,end,profile)
+            assertTrue("$profile ${busy(route)}",busy(route)<busy(direct)/2)
+            assertTrue("$profile ${route.meters}",route.meters<=direct.meters*1.2)
+        }
+    }
+
     @Test fun allAvoidForbiddenFootwayAndWrongDirection() {
         for (profile in Profile.entries) {
             val route = Router.plan(dir, Position(7.143585,51.269515), Position(7.142586,51.270332), profile)

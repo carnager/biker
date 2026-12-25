@@ -467,7 +467,6 @@
     <string name="more_gravel">%1$s mehr Naturwege</string>
     <string name="shorter">%1$s kürzer</string>
     <string name="longer">%1$s länger</string>
-    <string name="minutes_at_power">%1$s Min. bei %2$s W</string>
     <string name="similar_time">Ähnliche Fahrzeit</string>
     <string name="surface_paved">Asphalt / befestigt</string>
     <string name="surface_stones">Pflaster</string>
@@ -496,7 +495,7 @@
     <string name="profile_relaxed">Entspannt</string>
     <string name="profile_relaxed_about">Ruhige Radwege, wenig Steigung und Verkehr</string>
     <string name="profile_sport">Sportlich</string>
-    <string name="profile_sport_about">Glatter Belag, Anstiege erlaubt · 165 W</string>
+    <string name="profile_sport_about">Glatter Belag, Anstiege erlaubt</string>
     <string name="bike_city">Stadt &amp; Trekking</string>
     <string name="bike_city_about">Ausgewogen</string>
     <string name="bike_ebike">E-Bike</string>

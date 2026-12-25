@@ -1334,7 +1334,7 @@ class MainActivity : ComponentActivity() {
                             Text(str(R.string.get_routing,gaps.size))
                         }
                     } else if(hint==null && other!=null && trip!=null && alternative!=null) {
-                        Text("${other.title}: ${alternative.changesFrom(trip,other,profile)}",fontSize=13.sp,lineHeight=18.sp,
+                        Text("${other.title}: ${alternative.changesFrom(trip)}",fontSize=13.sp,lineHeight=18.sp,
                             color=bikerColors.onSurfaceVariant)
                     } else if(hint!=null) Text(hint,fontSize=13.sp,lineHeight=18.sp,
                         color=if(error!=null) bikerColors.error else bikerColors.onSurfaceVariant)

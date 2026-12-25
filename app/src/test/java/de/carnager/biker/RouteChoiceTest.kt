@@ -33,21 +33,25 @@ class RouteChoiceTest : RoutingFixture() {
         val routes=mapOf(Profile.EVERYDAY to base,Profile.DIRECT to sample(3,1140,1550,1800,65),
             Profile.RELAXED to quiet,Profile.SPORT to base.copy(seconds=600))
         assertEquals(Profile.RELAXED,routes.bestAlternative(Profile.EVERYDAY))
-        assertEquals("+3 Min. · 1,2 km weniger Hauptstraße · 48 m weniger Anstieg",quiet.changesFrom(base,Profile.RELAXED,Profile.EVERYDAY))
-        assertEquals("−3 Min. · 1,2 km mehr Hauptstraße · 48 m mehr Anstieg",base.changesFrom(quiet,Profile.EVERYDAY,Profile.RELAXED))
+        assertEquals("+3 Min. · 1,2 km weniger Hauptstraße · 48 m weniger Anstieg",quiet.changesFrom(base))
+        assertEquals("−3 Min. · 1,2 km mehr Hauptstraße · 48 m mehr Anstieg",base.changesFrom(quiet))
         assertNull(mapOf(Profile.EVERYDAY to base,Profile.SPORT to base.copy(seconds=600)).bestAlternative(Profile.EVERYDAY))
     }
 
     @Test fun missingElevationIsNeverInterpretedAsFlat() {
-        val text=sample(2,1200,500,3100,null).changesFrom(sample(1,1200,500,1500,65),Profile.RELAXED,Profile.EVERYDAY)
+        val text=sample(2,1200,500,3100,null).changesFrom(sample(1,1200,500,1500,65))
         assertFalse(text.contains("Anstieg"))
         assertTrue(text.contains("69 % Radwege"))
     }
-    @Test fun changingRiderPowerAloneIsNotAShortcut() {
-        val base=sample(1,1800,166,2000,29)
-        val similar=sample(2,1380,166,2070,28)
-        val sport=sample(3,1380,166,2070,110)
-        assertNull(mapOf(Profile.EVERYDAY to base,Profile.SPORT to similar).bestAlternative(Profile.EVERYDAY))
-        assertEquals("23 Min. bei 165 W · 81 m mehr Anstieg",sport.changesFrom(base,Profile.SPORT,Profile.EVERYDAY))
+    @Test fun profilesNeverChangeTheRidersPower() {
+        val dir=File("generated/assets")
+        var shared=0
+        for((from,to) in listOf(Position(7.105,51.261) to Position(7.195,51.277),
+            Position(7.120756,51.262089) to Position(7.145,51.259),Position(7.143585,51.269515) to Position(7.142586,51.270332)))
+            for(bike in listOf(Bike.CITY,Bike.EBIKE)) {
+                val routes=Profile.entries.map { Router.plan(dir,from,to,it,Preferences(bike=bike)) }
+                for(a in routes) for(b in routes) if(a!==b && a.points==b.points) { assertEquals(a.seconds,b.seconds); shared++ }
+            }
+        assertTrue(shared>0)
     }
 }

@@ -34,7 +34,8 @@ enum class Profile(@param:StringRes private val label: Int, @param:StringRes pri
     val description get() = str(about)
 }
 
-// Rider and bike figures feed the engine's speed model. Rough values, refined by Pace.
+// Rider and bike figures feed the engine's speed model. The profile must not change them:
+// it chooses the way, and Pace learns one factor per bike across all profiles. Rough values, refined by Pace.
 enum class Bike(@param:StringRes private val label:Int, @param:StringRes private val about:Int, val mass:Int, val power:Int, val rolling:Double) {
     CITY(R.string.bike_city,R.string.bike_city_about,90,100,.01),
     EBIKE(R.string.bike_ebike,R.string.bike_ebike_about,110,160,.011),
@@ -140,12 +141,11 @@ object Router {
 
     private var lastSwitches: Map<String,String>? = null
 
-    private fun parameters(prefs:Preferences,file:String,steps:Boolean):Map<String,String> {
+    private fun parameters(prefs:Preferences,steps:Boolean):Map<String,String> {
         fun flag(on:Boolean)=if(on) "1" else "0"
-        val power=prefs.bike.power*(if(file.startsWith("sport")) 1.65 else 1.0)
         return mapOf("flat" to flag(prefs.flat),"smooth" to flag(prefs.smooth || prefs.bike==Bike.ROAD),
             "quiet" to flag(prefs.quiet),"rugged" to flag(prefs.bike==Bike.GRAVEL && !prefs.smooth),
-            "allow_steps" to flag(steps),"bikerPower" to power.toString(),
+            "allow_steps" to flag(steps),"bikerPower" to prefs.bike.power.toDouble().toString(),
             "totalMass" to prefs.bike.mass.toString(),"C_r" to prefs.bike.rolling.toString())
     }
 
@@ -167,7 +167,7 @@ object Router {
             stops.all { Square.at(it.position) in roads } && (start != end || stops.isNotEmpty()))
         // BRouter 1.7.11 sums the parameter hashes. Swapping two flags can
         // otherwise reuse a compiled profile with different preferences.
-        val switches = parameters(prefs,file,steps)
+        val switches = parameters(prefs,steps)
         if (switches != lastSwitches) {
             btools.router.ProfileCache.setSize(1)
             lastSwitches = switches
