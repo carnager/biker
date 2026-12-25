@@ -33,6 +33,35 @@ fun Coverage.routeMaps(points: List<Position>, estimated: Boolean): List<Area> {
     return result
 }
 
+// Routing squares that are not on the calculated track but close enough to the
+// direct way that a shorter route may be hiding in them.
+internal fun Coverage.hiddenGaps(points:List<Position>,route:Int):List<Area> {
+    val found=linkedMapOf<Square,Position>()
+    for(i in 1 until points.size) {
+        val a=points[i-1]
+        val b=points[i]
+        val direct=a.distance(b)
+        if(direct<500 || direct>400_000) continue
+        // A tiny corner of the ellipse is noise. A long way round is a real hint.
+        val reach=direct*(if(points.size==2 && route>direct*1.5) 1.12 else 1.05)
+        val pad=(reach-direct)/111_000+.02
+        for(x in floor(min(a.lon,b.lon)-pad).toInt()..floor(max(a.lon,b.lon)+pad).toInt())
+            for(y in floor(min(a.lat,b.lat)-pad).toInt()..floor(max(a.lat,b.lat)+pad).toInt()) {
+                val square=Square(x,y)
+                if(square in roads || square in found) continue
+                var best:Position?=null
+                var least=reach
+                for(u in 0..40) for(v in 0..40) {
+                    val p=Position(x+.0001+u*.0249,y+.0001+v*.0249)
+                    val way=a.distance(p)+p.distance(b)
+                    if(way<least) { least=way;best=p }
+                }
+                best?.let { found[square]=it }
+            }
+    }
+    return found.map { (square,p) -> Area(Tile.at(p),square,false,true) }
+}
+
 @Composable
 fun RouteDownload(areas: List<Area>, estimated: Boolean, towns: Towns?, dismiss: () -> Unit,
                   install: suspend (List<Area>,(String)->Unit) -> Unit) {

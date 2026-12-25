@@ -58,7 +58,7 @@ internal fun connection(url: String) = (URL(url).openConnection() as HttpURLConn
     connectTimeout = 10000
     readTimeout = 15000
     instanceFollowRedirects = false
-    setRequestProperty("User-Agent", "Biker/1.10 Android (https://apps.mooned.de/)")
+    setRequestProperty("User-Agent", "Biker/2.0 Android (https://apps.mooned.de/)")
 }
 
 class TileStore(private val root: File) {
@@ -93,7 +93,7 @@ class TileStore(private val root: File) {
         tile.paths().forEach { file(it).delete() }
     }
 
-    private class Budget(var remaining: Int = 49_000_000)
+    private class Budget { val left = java.util.concurrent.atomic.AtomicInteger(49_000_000) }
 
     private suspend fun download(tile: Tile, budget: Budget, progress: (String) -> Unit) {
         if (files.mkdirs()) File(files,"index-version").writeText("4")
@@ -103,8 +103,8 @@ class TileStore(private val root: File) {
                 http.setRequestProperty("Accept-Encoding", "gzip")
                 if (emptyAllowed && http.responseCode == 204) return byteArrayOf()
                 check(http.responseCode == 200) { "HTTP ${http.responseCode}" }
-                val data = http.inputStream.use { it.readBytesLimited(min(budget.remaining, 3_000_000)) }
-                budget.remaining -= data.size
+                val data = http.inputStream.use { it.readBytesLimited(min(budget.left.get(), 3_000_000)) }
+                check(budget.left.addAndGet(-data.size) >= 0)
                 if (data.size < 2 || data[0] != 31.toByte() || data[1] != 139.toByte()) return data
                 return GZIPInputStream(data.inputStream()).use { it.readBytesLimited(12_000_000) }
             } finally {
@@ -119,10 +119,18 @@ class TileStore(private val root: File) {
         val base = template.substringBefore("{z}")
         val stage = java.nio.file.Files.createTempDirectory(files.toPath(), "stage").toFile()
         try {
-            for ((i, path) in tile.paths().withIndex()) {
-                currentCoroutineContext().ensureActive()
-                progress("Kachel ${i+1} von 85")
-                File(stage, file(path).name).writeBytes(fetch("$base$path.pbf", true))
+            // Four requests at a time. Each tile is small, so latency dominates.
+            val done = java.util.concurrent.atomic.AtomicInteger()
+            val gate = kotlinx.coroutines.sync.Semaphore(4)
+            coroutineScope {
+                for (path in tile.paths()) launch(Dispatchers.IO) {
+                    gate.acquire()
+                    try {
+                        ensureActive()
+                        File(stage, file(path).name).writeBytes(fetch("$base$path.pbf", true))
+                        progress("Kachel ${done.incrementAndGet()} von 85")
+                    } finally { gate.release() }
+                }
             }
             currentCoroutineContext().ensureActive()
             for (path in tile.paths()) check(File(stage,file(path).name).renameTo(file(path)))

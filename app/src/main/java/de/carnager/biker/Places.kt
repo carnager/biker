@@ -3,7 +3,9 @@ package de.carnager.biker
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Location
 import android.location.LocationManager
+import android.os.Build
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -55,36 +57,58 @@ fun EditPlace(place: Place, saved: Boolean, dismiss: () -> Unit, save: (String?)
         dismissButton = { TextButton(onClick = dismiss) { Text("Abbrechen") } })
 }
 
+private fun LocationManager.sources()=buildList {
+    if(Build.VERSION.SDK_INT>=31) add(LocationManager.FUSED_PROVIDER)
+    add(LocationManager.GPS_PROVIDER)
+    add(LocationManager.NETWORK_PROVIDER)
+}.filter { it in allProviders && isProviderEnabled(it) }
+
 @Composable
 fun CurrentPosition(iconOnly:Boolean=false, automatic:Boolean=false, choose: (Position) -> Unit) {
     val context = LocalContext.current
     val manager = remember { context.getSystemService(LocationManager::class.java) }
     var waiting by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var best by remember { mutableStateOf<Location?>(null) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
             message = "Genauer Standort fehlt. Wähle eine Adresse oder einen Kartenpunkt."
-        else if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER))
-            message = "Bitte GPS aktivieren."
+        else if (manager.sources().isEmpty())
+            message = "Bitte Standort in den Einstellungen aktivieren."
         else waiting = true
     }
     val latestChoose by rememberUpdatedState(choose)
     // Only use an existing grant automatically, and only after destination selection.
     LaunchedEffect(Unit) {
         if (automatic && context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED &&
-            manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) waiting=true
+            manager.sources().isNotEmpty()) waiting=true
     }
     if (waiting) {
         LaunchedEffect(Unit) {
-            delay(20000)
+            // Good enough to plan indoors. Navigation still insists on accurate GPS.
+            delay(6000)
+            for(round in 0..13) {
+                val fallback=best
+                if(fallback!=null) {
+                    waiting=false
+                    message="Ungefährer Standort · ±${fallback.accuracy.toInt()} m"
+                    latestChoose(Position(fallback.longitude,fallback.latitude))
+                    return@LaunchedEffect
+                }
+                delay(1000)
+            }
             waiting = false
-            message = "Kein genauer GPS-Empfang. Versuche es im Freien."
+            message = "Kein Standort gefunden. Adresse eingeben oder lange auf die Karte drücken."
         }
         DisposableEffect(Unit) {
             val listener = LocationListenerCompat { location ->
-                if (!waiting || !location.hasAccuracy() || location.accuracy > 40 ||
-                    SystemClock.elapsedRealtime() - location.elapsedRealtimeNanos / 1_000_000 > 5000)
+                val age=SystemClock.elapsedRealtime() - location.elapsedRealtimeNanos / 1_000_000
+                if (!waiting || !location.hasAccuracy() || age>120_000) return@LocationListenerCompat
+                if (location.accuracy > 40 || age>15_000) {
+                    if(location.accuracy<=300 && location.latitude in -85.0..85.0 &&
+                        best?.let { it.accuracy<=location.accuracy }!=true) best=location
                     return@LocationListenerCompat
+                }
                 waiting = false
                 val point = Position(location.longitude, location.latitude)
                 if (point.lat in -85.051128..85.051128) latestChoose(point)
@@ -92,8 +116,10 @@ fun CurrentPosition(iconOnly:Boolean=false, automatic:Boolean=false, choose: (Po
             }
             if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
                 try {
-                    manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { listener.onLocationChanged(it) }
-                    if (waiting) manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener)
+                    best=null
+                    val sources=manager.sources()
+                    for(source in sources) manager.getLastKnownLocation(source)?.let { listener.onLocationChanged(it) }
+                    if (waiting) for(source in sources) manager.requestLocationUpdates(source, 1000L, 0f, listener)
                 } catch (_: SecurityException) {
                     waiting=false
                     message="Standort nicht verfügbar. Bitte Start wählen."

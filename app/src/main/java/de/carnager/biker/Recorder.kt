@@ -19,6 +19,7 @@ data class Recording(val file: File, val paused: Boolean=false,val meters: Doubl
 object Power {
     val saver = MutableStateFlow(false)
     val adaptiveDisplay = MutableStateFlow(false)
+    val keepOn = MutableStateFlow(true)
 
     fun guidanceInterval(saving:Boolean,ride:Ride):Long {
         val fix=ride.fix ?: return 1000L

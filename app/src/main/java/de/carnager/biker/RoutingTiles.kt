@@ -14,6 +14,7 @@ data class Square(val lon: Int, val lat: Int) {
     private val west = Math.floorDiv(lon, 5)*5
     private val south = Math.floorDiv(lat, 5)*5
     val index get() = (lon-west)*5 + lat-south
+    private val emptyName get() = "$lon,$lat.empty"
     val filename get() = (if (west < 0) "W${-west}" else "E$west") +
         (if (south < 0) "_S${-south}" else "_N$south") + ".rd5"
 
@@ -28,6 +29,8 @@ data class Square(val lon: Int, val lat: Int) {
             try {
                 http.setRequestProperty("Range", "bytes=$from-${from+count-1}")
                 http.setRequestProperty("Accept-Encoding", "identity")
+                // Open sea has no routing file. Remember that instead of asking again.
+                if (from==0L && http.responseCode==404) return byteArrayOf()
                 tag?.let { http.setRequestProperty("If-Range", it) }
                 check(http.responseCode == 206 && http.getHeaderField("Content-Range")
                     ?.startsWith("bytes $from-${from+count-1}/") == true)
@@ -36,10 +39,12 @@ data class Square(val lon: Int, val lat: Int) {
             } finally { http.disconnect() }
         }
         val header = range(0,200)
+        if (header.isEmpty()) { File(directory,emptyName).createNewFile(); return }
         val footer = range(end(header,24),113)
         check(ByteBuffer.wrap(footer).getInt(8) == checksum(header))
         val start = end(header,index-1)
         val size = end(header,index)-start
+        if (size==0L) { File(directory,emptyName).createNewFile(); return }
         check(size in 4096L..50_000_000L)
         val bytes = range(start,size.toInt())
         check(ByteBuffer.wrap(footer).getInt(12+4*index) == CRC32().apply { update(bytes,0,4096) }.value.toInt().inv())
@@ -102,6 +107,11 @@ data class Square(val lon: Int, val lat: Int) {
         fun installed(directory: File): Set<Square> = buildSet {
             val pattern = Regex("([EW])([0-9]+)_([NS])([0-9]+).rd5")
             for (file in directory.listFiles().orEmpty()) {
+                if (file.extension=="empty") {
+                    val (lon,lat) = file.nameWithoutExtension.split(',').map(String::toInt)
+                    add(Square(lon,lat))
+                    continue
+                }
                 val (ew,x,ns,y) = pattern.matchEntire(file.name)?.destructured ?: continue
                 val header = ByteArray(200)
                 if (file.length() < 313) continue

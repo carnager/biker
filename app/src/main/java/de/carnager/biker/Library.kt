@@ -45,7 +45,9 @@ class Library(context: Context) {
 
     var preferences by mutableStateOf(Preferences(prefs.getBoolean("flat",false),
         prefs.getBoolean("smooth",false),prefs.getBoolean("quiet",false),points("preferred"),points("avoided"),
-        sections=read("sections") { it.section() }))
+        sections=read("sections") { it.section() },
+        bike=runCatching { Bike.valueOf(prefs.getString("bike","CITY")!!) }.getOrDefault(Bike.CITY),
+        noSteps=prefs.getBoolean("noSteps",true)))
         private set
     var defaultProfile by mutableStateOf(Profile.valueOf(prefs.getString("profile","EVERYDAY")!!))
         private set
@@ -58,6 +60,8 @@ class Library(context: Context) {
             putBoolean("flat",value.flat)
             putBoolean("smooth",value.smooth)
             putBoolean("quiet",value.quiet)
+            putBoolean("noSteps",value.noSteps)
+            putString("bike",value.bike.name)
             putString("sections",JSONArray(value.sections.map { it.json() }).toString())
             putString("preferred",encode(value.preferred))
             putString("avoided",encode(value.avoided))
