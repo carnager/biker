@@ -183,6 +183,8 @@ R8 entfernt ungenutzten Code und Ressourcen. Vor der Veröffentlichung ein Gebie
 
 ## Stand der Abnahme
 
+Version 2.0 am 25.12.2026 im Android-15-Emulator geprüft: Update von 1.10 mit vorhandener Karte, Ersteinrichtung, Rundtour, simulierte Fahrt bis zum Ziel mit Sperrung und Rückgängig, Dunkelmodus, Querformat, Sicherung, `geo:`-Link und GPX aus der Dateien-App. 108 JVM-Tests bestanden. Hörbare Ansagen und echte Fahrten sind damit nicht geprüft.
+
 Version 1.10 am 25.12.2026 im Android-15-Emulator geprüft. Nach dem Download von Wuppertal mit acht Nachbargebieten im Flugmodus beide Haltepunkte „IKEA / Drei Grenzen“ gefunden, auf der Karte angezeigt und angetippt. Beim Update von 1.9.1 mit vorhandenen Suchdaten einen Trinkwasserpunkt aus der Umgebungsliste auf der Karte zentriert und als Routenziel verwendet.
 
 Version 1.9.1 am 25.12.2026 auf einem Android-15-Emulator im Flugmodus geprüft. Nach dem Update von 1.9 zeigten „In der Nähe“ und die Zielsuche mit bereits geladenen Karten für Wuppertal und Schwelm die neuen Ortsangaben. Geprüft wurden die gemischte Übersicht, der Wasserfilter und die Suche nach „Trinkwasser“.

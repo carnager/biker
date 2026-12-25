@@ -594,7 +594,8 @@ class MainActivity : ComponentActivity() {
             when(item) {
                 is Incoming.Point -> if(ride!=null) showPlace(item.place) else { preview=null; destination(item.place) }
                 is Incoming.Search -> { searchText=item.text; search=if(ride!=null) "Zwischenziel" else "Ziel" }
-                is Incoming.Track -> {
+                // Reading takes longer than this effect, which restarts once the request is cleared.
+                is Incoming.Track -> scope.launch {
                     val tour=withContext(Dispatchers.IO) { runCatching {
                         Gpx.read(checkNotNull(contentResolver.openInputStream(item.uri))).also { TourStore(noBackupFilesDir).save(it) }
                     }.onFailure { Log.w("Biker","GPX nicht lesbar",it) }.getOrNull() }
