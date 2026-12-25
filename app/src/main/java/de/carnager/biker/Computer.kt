@@ -34,8 +34,8 @@ internal fun Computer(ride:Ride,night:Boolean,toggle:()->Unit) {
     val panel=if(night) Color(0xff183641) else Color(0xffe6f4ee)
     val metrics=ride.metrics
     val speed=ride.fix?.speed
-    val eta=ride.guidance.remaining?.takeIf { !ride.route.trackOnly && ride.route.meters>0 }?.let {
-        LocalTime.now().plusMinutes((ride.route.seconds.toDouble()*it/ride.route.meters/60).roundToLong().coerceAtLeast(1))
+    val eta=ride.minutesLeft()?.let {
+        LocalTime.now().plusMinutes(it)
             .format(DateTimeFormatter.ofPattern("HH:mm"))
     }
     Column(Modifier.fillMaxSize().background(if(night) Color(0xff10212a) else Color.White)

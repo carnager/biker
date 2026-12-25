@@ -122,7 +122,7 @@ fun LibraryScreen(
     var page by rememberSaveable { mutableIntStateOf(0) }
     var clear by remember { mutableStateOf(false) }
     Dialog(dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = Color.White) {
+        Surface(Modifier.fillMaxSize(), color = bikerColors.surface) {
             Column(Modifier.systemBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Meine Orte", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
@@ -139,7 +139,7 @@ fun LibraryScreen(
                             0 -> {
                                 items(Shortcut.entries) { slot ->
                                     val place = library.shortcuts[slot]
-                                    ListItem(leadingContent={ Glyph(if(slot==Shortcut.HOME) Symbol.Home else Symbol.Work,tint=forest) }, headlineContent = { Text(slot.title) },
+                                    ListItem(leadingContent={ Glyph(if(slot==Shortcut.HOME) Symbol.Home else Symbol.Work,tint=accent) }, headlineContent = { Text(slot.title) },
                                         supportingContent = { Text(place?.name ?: "Ort festlegen") },
                                         modifier = Modifier.clickable { if (place == null) configure(slot) else select(place) },
                                         trailingContent = { TextButton(onClick = { configure(slot) }) {
@@ -153,7 +153,7 @@ fun LibraryScreen(
                                     }
                                 }
                                 items(favorites) { place ->
-                                    ListItem(leadingContent={ Glyph(Symbol.Bookmark,tint=forest) }, headlineContent = { Text(place.name) },
+                                    ListItem(leadingContent={ Glyph(Symbol.Bookmark,tint=accent) }, headlineContent = { Text(place.name) },
                                         supportingContent = { Text(place.position.coordinates()) },
                                         modifier = Modifier.clickable { select(place) },
                                         trailingContent = { TextButton(onClick = { edit(place) }) { Text("Bearbeiten") } })
@@ -165,7 +165,7 @@ fun LibraryScreen(
                                         Modifier.padding(20.dp))
                                 }
                                 items(library.routes) { journey ->
-                                    ListItem(leadingContent={ Glyph(Symbol.Route,tint=forest) }, headlineContent = { Text(journey.label) },
+                                    ListItem(leadingContent={ Glyph(Symbol.Route,tint=accent) }, headlineContent = { Text(journey.label) },
                                         supportingContent = { Text(journey.profile.title) },
                                         modifier = Modifier.clickable { restore(journey) },
                                         trailingContent = { TextButton(onClick = { library.toggleRoute(journey) }) { Text("Entfernen") } })
@@ -180,7 +180,7 @@ fun LibraryScreen(
                                 if (library.history.isEmpty()) item { Text("Keine letzten Ziele", Modifier.padding(20.dp)) }
                                 else item { TextButton(onClick = { clear = true }) { Text("Verlauf löschen") } }
                                 items(library.history) { place ->
-                                    ListItem(leadingContent={ Glyph(Symbol.Clock,tint=forest) }, headlineContent = { Text(place.name) },
+                                    ListItem(leadingContent={ Glyph(Symbol.Clock,tint=accent) }, headlineContent = { Text(place.name) },
                                         supportingContent = { Text(place.position.coordinates()) },
                                         modifier = Modifier.clickable { select(place) },
                                         trailingContent = {

@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun AddressField(title: String, value: String?, color: Color, saved: Boolean, edit: () -> Unit, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = Color(0xfff0f5f3), shape = RoundedCornerShape(0.dp)) {
+    Surface(onClick = onClick, color = bikerColors.surfaceContainer, shape = RoundedCornerShape(0.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Glyph(if(title=="Start") Symbol.Start else Symbol.Pin,21.dp,color)
@@ -41,15 +41,15 @@ fun AddressField(title: String, value: String?, color: Color, saved: Boolean, ed
             if (value != null) {
                 IconButton(onClick = edit, modifier = Modifier.semantics {
                     contentDescription = if (saved) "Lesezeichen bearbeiten" else "$title als Lesezeichen speichern"
-                }) { Glyph(Symbol.Bookmark,20.dp,forest,saved) }
+                }) { Glyph(Symbol.Bookmark,20.dp,accent,saved) }
             }
         }
     }
 }
 
 @Composable
-fun AddressSearch(title: String, index: Lazy<Addresses>, towns: Towns?, favorites: List<Place>, library: Library, slot: Shortcut?, near: Position?, preview: ((Place)->Unit)?, extend: ()->Unit, dismiss: () -> Unit, choose: (Place) -> Unit) {
-    var input by rememberSaveable { mutableStateOf("") }
+fun AddressSearch(title: String, initial: String, index: Lazy<Addresses>, towns: Towns?, favorites: List<Place>, library: Library, slot: Shortcut?, near: Position?, preview: ((Place)->Unit)?, extend: ()->Unit, dismiss: () -> Unit, choose: (Place) -> Unit) {
+    var input by rememberSaveable { mutableStateOf(initial) }
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var results by remember { mutableStateOf<List<Address>?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -71,7 +71,7 @@ fun AddressSearch(title: String, index: Lazy<Addresses>, towns: Towns?, favorite
         val focus = remember { FocusRequester() }
         val keyboard = LocalSoftwareKeyboardController.current
         LaunchedEffect(Unit) { focus.requestFocus() }
-        Surface(Modifier.fillMaxSize(), color = Color.White) {
+        Surface(Modifier.fillMaxSize(), color = bikerColors.surface) {
             Column(Modifier.systemBarsPadding().imePadding().padding(horizontal = 18.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("$title wählen", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
@@ -120,7 +120,7 @@ fun AddressSearch(title: String, index: Lazy<Addresses>, towns: Towns?, favorite
                 }
                 if (results != null && !failed) {
                     TextButton(onClick={ keyboard?.hide(); extend() }) {
-                        Glyph(Symbol.Map,18.dp,forest)
+                        Glyph(Symbol.Map,18.dp,accent)
                         Spacer(Modifier.width(8.dp))
                         Text("Suchgebiet erweitern")
                     }
@@ -128,19 +128,19 @@ fun AddressSearch(title: String, index: Lazy<Addresses>, towns: Towns?, favorite
                 key(input,category) {
                     LazyColumn {
                         items(matching) { place ->
-                            ListItem(headlineContent = { Text(place.name) }, leadingContent={ Glyph(Symbol.Bookmark,tint=forest) },
+                            ListItem(headlineContent = { Text(place.name) }, leadingContent={ Glyph(Symbol.Bookmark,tint=accent) },
                                 modifier = Modifier.clickable { choose(place) })
                         }
                         if (recent.isNotEmpty()) item {
                             Text("Letzte Ziele", Modifier.padding(12.dp), style = MaterialTheme.typography.titleSmall)
                         }
                         items(recent.take(5)) { place ->
-                            ListItem(headlineContent = { Text(place.name) }, leadingContent={ Glyph(Symbol.Clock,tint=forest) },
+                            ListItem(headlineContent = { Text(place.name) }, leadingContent={ Glyph(Symbol.Clock,tint=accent) },
                                 supportingContent = { Text(place.position.coordinates()) },
                                 modifier = Modifier.clickable { choose(place) })
                         }
                         fun LazyListScope.cityRows(rows: List<Town>) = items(rows) { city ->
-                            ListItem(headlineContent = { Text(city.name) }, leadingContent={ Glyph(Symbol.Map,tint=forest) },
+                            ListItem(headlineContent = { Text(city.name) }, leadingContent={ Glyph(Symbol.Map,tint=accent) },
                                 supportingContent = { Text("Ort · ${city.country}") },
                                 modifier = Modifier.clickable { choose(Place(city.point,city.name)) })
                         }
@@ -148,14 +148,14 @@ fun AddressSearch(title: String, index: Lazy<Addresses>, towns: Towns?, favorite
                         cityRows(exact)
                         fun LazyListScope.resultRows(rows: List<Address>) = items(rows) { entry ->
                             ListItem(
-                                headlineContent = { Text(entry.label) }, leadingContent={ Glyph(Symbol.Pin,tint=forest) },
+                                headlineContent = { Text(entry.label) }, leadingContent={ Glyph(Symbol.Pin,tint=accent) },
                                 supportingContent = { Text(if (entry.category==null) entry.detail else
                                     entry.poiDetail(near," zur Kartenmitte")) },
                                 trailingContent = {
                                     if(preview!=null && entry.category!=null) IconButton(
                                         onClick={ preview(entry.asPlace()) },
                                         modifier=Modifier.semantics { contentDescription="Auf Karte ansehen" }
-                                    ) { Glyph(Symbol.Map,21.dp,forest) }
+                                    ) { Glyph(Symbol.Map,21.dp,accent) }
                                 },
                                 modifier = Modifier.clickable { choose(entry.asPlace()) }
                             )

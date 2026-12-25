@@ -261,7 +261,8 @@ class RideService : Service(), LocationListener {
             val point = Position(intent!!.getDoubleExtra("lon",0.0),intent.getDoubleExtra("lat",0.0))
             val stops = ride.remainingStops()
             val next = when (intent.action) {
-                SKIP -> stops.drop(1)
+                // Shaping points lead to the next real stop, so they go with it.
+                SKIP -> stops.dropWhile { it.name==ROUTE_POINT }.drop(1)
                 ADD -> listOf(Place(point,intent.getStringExtra("name") ?: "Kartenpunkt")) + stops
                 else -> stops
             }
@@ -284,6 +285,7 @@ class RideService : Service(), LocationListener {
                 if (ride.visited>0 || ride.fraction>0) restore(ride.visited,ride.fraction)
             }
             nameTurns(navigator!!,ride.route)
+            Pace.load(this,ride.preferences.bike)
             pace=PaceMeter()
             active.value=ride.copy(pace=Pace.factor)
             save(ride)
@@ -364,6 +366,7 @@ class RideService : Service(), LocationListener {
     private fun recalculate(ride: Ride, fix: Fix, stops: List<Place>, prefs: Preferences, requested: Boolean) {
         attempt = fix.time
         manual = requested
+        val stops = if(requested) stops else stops.withoutPassed(fix.position,ride.destination)
         publish(ride.copy(fix=fix, guidance=Guidance("Neue Route wird berechnet",held=ride.steady.takeIf { it.distance!=null }),updating=true))
         routing = scope.launch {
             val result = withContext(Dispatchers.IO) {

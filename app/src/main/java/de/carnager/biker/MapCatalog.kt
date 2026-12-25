@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.*
@@ -67,8 +68,7 @@ internal fun Coverage.addSurroundings(selected:List<Place>,center:Place):ArrayLi
     ArrayList((selected+center.surroundings()).filter { missing(it.position)!=null }.distinctBy { missing(it.position)?.id })
 
 @Composable
-fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Tile?)->Unit, searchOrigin:Position?=null,
-               install:suspend (Area,(String)->Unit)->Unit) {
+fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Tile?)->Unit, searchOrigin:Position?=null) {
     val context=LocalContext.current
     val centers=remember { context.getSharedPreferences("map_centers",android.content.Context.MODE_PRIVATE) }
     fun saved(tile:Tile):Place {
@@ -84,8 +84,8 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
     var selected by rememberSaveable { mutableStateOf(arrayListOf<Place>()) }
     var coverage by remember { mutableStateOf(Coverage.current) }
     val plan=remember(selected,coverage) { coverage.catalogPlan(selected) }
-    var running by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf("") }
+    val state by Downloads.state.collectAsState()
+    val running=state!=null
     var failed by remember { mutableStateOf(emptySet<Place>()) }
     var notice by remember { mutableStateOf("") }
     val countries=remember(towns) {
@@ -113,32 +113,18 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
         failed=emptySet()
         notice=""
     }
-    if(running) LaunchedEffect(Unit) {
-        val todo=plan.map { it.first }
-        val errors=mutableSetOf<Place>()
-        try {
-            for((i,place) in todo.withIndex()) {
-                val area=Coverage.current.missing(place.position) ?: continue
-                try {
-                    install(area) { progress="${i+1}/${todo.size} · ${place.name} · $it" }
-                    if(area.needsMap) centers.edit {
-                        putString(area.tile.id,"${place.position.lon}\t${place.position.lat}\t${place.name}")
-                    }
-                } catch(e:CancellationException) { throw e }
-                catch(e:Exception) {
-                    android.util.Log.w("Biker","Kartendownload fehlgeschlagen",e)
-                    errors.add(place)
-                }
-                sync()
-            }
-            failed=errors.filter { coverage.missing(it.position)!=null }.toSet()
-            notice=if(failed.isEmpty()) "Karten sind offline verfügbar." else "Download fehlgeschlagen. Verbindung und Speicher prüfen."
-            if(failed.isEmpty()) { page=1;query="";country=null }
-        } finally { running=false }
+    // The service owns the download. This screen may close at any time.
+    val revision by Downloads.revision.collectAsState()
+    val finished by Downloads.result.collectAsState()
+    LaunchedEffect(revision) { sync() }
+    LaunchedEffect(finished) {
+        val outcome=finished ?: return@LaunchedEffect
+        failed=outcome.failed.filter { coverage.missing(it.position)!=null }.toSet()
+        notice=if(failed.isEmpty()) "Karten sind offline verfügbar." else "Download fehlgeschlagen. Verbindung und Speicher prüfen."
+        if(failed.isEmpty()) { page=1;query="";country=null }
     }
     Dialog(onDismissRequest={
         when {
-            running -> running=false
             query.isNotEmpty() -> query=""
             country!=null && page==0 -> country=null
             else -> dismiss()
@@ -150,7 +136,7 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
                 Column {
                     Row(Modifier.padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
                         Text("Offline-Karten",Modifier.weight(1f),style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
-                        TextButton(onClick=dismiss,enabled=!running) { Text("Schließen") }
+                        TextButton(onClick=dismiss) { Text("Schließen") }
                     }
                     PrimaryTabRow(selectedTabIndex=page) {
                         listOf("Entdecken","Geladen").forEachIndexed { i,title ->
@@ -180,7 +166,7 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
                                     val place=saved(tile)
                                     ListItem(headlineContent={Text(place.name)},
                                         supportingContent={Text(place.position.coordinates())},
-                                        leadingContent={Glyph(Symbol.Map,tint=forest)},
+                                        leadingContent={Glyph(Symbol.Map,tint=accent)},
                                         trailingContent={TextButton(onClick={remove(tile);if(expanded==tile.id) expanded=null;centers.edit { remove(tile.id) };sync();notice=""}) { Text("Entfernen") }},
                                         modifier=Modifier.clickable { open(place.position) })
                                     TextButton(onClick={ expanded=if(expanded==tile.id) null else tile.id },
@@ -242,7 +228,7 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
                                         val checked=area!=null && selected.any { coverage.missing(it.position)?.id==area.id }
                                         ListItem(headlineContent={Text(town.name)},
                                             supportingContent={Text(countryName(town.country)+" · "+if(area==null) "Offline verfügbar" else town.point.coordinates())},
-                                            trailingContent={if(area==null) Text("Öffnen",color=forest) else Checkbox(checked,null)},
+                                            trailingContent={if(area==null) Text("Öffnen",color=accent) else Checkbox(checked,null)},
                                             modifier=Modifier.clickable { focus.clearFocus();toggle(Place(town.point,town.name)) })
                                         if(query.isNotBlank() || checked) Surroundings(Place(town.point,town.name))
                                     }
@@ -259,16 +245,19 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
                     if(running || plan.isNotEmpty()) Surface(color=bikerColors.surfaceContainerLow) {
                         Column(Modifier.fillMaxWidth().padding(14.dp)) {
                             if(running) {
-                                Text(progress)
-                                LinearProgressIndicator(Modifier.fillMaxWidth())
-                                TextButton(onClick={running=false}) {Text("Abbrechen")}
+                                state?.let { s ->
+                                    Text("${s.done+1}/${s.total} · ${s.current}"+(if(s.detail.isEmpty()) "" else " · ${s.detail}"))
+                                    LinearProgressIndicator({ s.done.toFloat()/s.total.coerceAtLeast(1) },Modifier.fillMaxWidth())
+                                }
+                                Text("Läuft im Hintergrund weiter. Du kannst diese Ansicht schließen.",fontSize=13.sp)
+                                TextButton(onClick={Downloads.cancel(context)}) {Text("Abbrechen")}
                             } else {
-                                val mb=plan.sumOf { (_,a) -> (if(a.needsMap) 49L else 0L)+(if(a.needsRoads) 50L else 0L) }
+                                val mb=plan.map { it.second }.typicalMegabytes()
                                 Row(verticalAlignment=Alignment.CenterVertically) {
-                                    Text("Karten und Routing · bis $mb MB",Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
+                                    Text("Karten und Routing · etwa $mb MB",Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
                                     TextButton(onClick={ selected=arrayListOf();failed=emptySet();notice="" }) { Text("Auswahl löschen") }
                                 }
-                                Button(onClick={focus.clearFocus();notice="";page=0;running=true},modifier=Modifier.fillMaxWidth()) {
+                                Button(onClick={focus.clearFocus();notice="";page=0;Downloads.start(context,plan.map { it.first })},modifier=Modifier.fillMaxWidth()) {
                                     Text("${plan.size} ${if(plan.size==1) "Gebiet" else "Gebiete"} herunterladen")
                                 }
                             }
@@ -282,6 +271,6 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
 
 @Composable
 private fun CountryRow(name:String,select:()->Unit) {
-    ListItem(headlineContent={Text(name)},leadingContent={Glyph(Symbol.Map,tint=forest)},
+    ListItem(headlineContent={Text(name)},leadingContent={Glyph(Symbol.Map,tint=accent)},
         trailingContent={Text("›")},modifier=Modifier.clickable(onClick=select))
 }

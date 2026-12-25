@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.content.edit
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.*
@@ -43,13 +42,11 @@ fun Tour.stats(): String = buildList {
 
 @Composable
 fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>, overlay:(String,Position)->Unit, close: ()->Unit,
-            preview: (Tour)->Unit, canStop: Boolean, locate: (Place)->Unit, select: (Place,Boolean)->Unit) {
+            preview: (Tour)->Unit, canStop: Boolean, locate: (Place)->Unit, start: Int = 0, select: (Place,Boolean)->Unit) {
     val context=LocalContext.current
     val store=remember { TourStore(context.noBackupFilesDir) }
     val recording by Recorder.active.collectAsState()
-    val saver by Power.saver.collectAsState()
-    val adaptive by Power.adaptiveDisplay.collectAsState()
-    var page by rememberSaveable { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableIntStateOf(start) }
     var revision by remember { mutableIntStateOf(0) }
     var files by remember { mutableStateOf<List<File>>(emptyList()) }
     var selected by rememberSaveable { mutableStateOf<File?>(null) }
@@ -155,30 +152,6 @@ fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>,
                         }
                     }
                     item {
-                        Row(verticalAlignment=Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Akkusparmodus",style=MaterialTheme.typography.titleMedium)
-                                Text("Navigation alle 1–4 Sekunden je nach Tempo, GPS und nächster Abbiegung. Aufnahme alle 4 Sekunden.",fontSize=13.sp)
-                            }
-                            Switch(saver,{
-                                Power.saver.value=it
-                                context.getSharedPreferences("navigation",0).edit { putBoolean("power",it) }
-                            })
-                        }
-                    }
-                    item {
-                        Row(verticalAlignment=Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Display aktiv halten und dimmen",style=MaterialTheme.typography.titleMedium)
-                                Text("Bei Navigation auf langen Abschnitten dimmen. Vor Abbiegungen oder bei Berührung wieder aufhellen. Manuelles Sperren bleibt möglich.",fontSize=13.sp)
-                            }
-                            Switch(adaptive,{
-                                Power.adaptiveDisplay.value=it
-                                context.getSharedPreferences("navigation",0).edit { putBoolean("adaptiveDisplay",it) }
-                            })
-                        }
-                    }
-                    item {
                         HorizontalDivider()
                         FilledTonalButton(modifier=Modifier.fillMaxWidth().padding(top=14.dp),onClick={importer.launch(arrayOf("*/*"))}) { Glyph(Symbol.Import); Text("  GPX importieren") }
                         if(route!=null) TextButton(onClick={exportFile=null; export.launch("Biker-Route.gpx")}) {
@@ -276,7 +249,7 @@ private fun Nearby(origin:Position,index:Lazy<Addresses>,ride:Ride?,canStop:Bool
                 fun LazyListScope.group(title:String?,entries:List<Address>) {
                     if(entries.isEmpty()) return
                     if(title!=null) item {
-                        Text(title,Modifier.padding(vertical=8.dp),color=forest,style=MaterialTheme.typography.labelLarge)
+                        Text(title,Modifier.padding(vertical=8.dp),color=accent,style=MaterialTheme.typography.labelLarge)
                     }
                     items(entries) { item ->
                         val place=item.asPlace()

@@ -88,8 +88,7 @@ fun RouteDownload(areas: List<Area>, estimated: Boolean, towns: Towns?, dismiss:
                     .distinct().joinToString(" · "))
                 val maps = batch.count { it.needsMap }
                 val roads = batch.count { it.needsRoads }
-                if (maps>0) Text("OpenFreeMap · ${maps*85} Kacheln · bis 49 MB")
-                if (roads>0) Text("BRouter · bis ${roads*50} MB")
+                Text("Etwa ${batch.typicalMegabytes()} MB"+(if (maps==0 && roads>0) " Routingdaten" else ""))
                 if (areas.size>batch.size) Text("Zuerst ${batch.size} von ${areas.size} Gebieten. Weitere Pakete einzeln bestätigen.")
                 if (running) { Text(progress); LinearProgressIndicator() }
                 else if (failed) Text("Download unterbrochen. Fertige Gebiete bleiben gespeichert.")

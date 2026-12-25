@@ -64,27 +64,29 @@ internal object Loops {
                 Router.calculate(directory,start,start,file,prefs,stops=points.map { Place(it,ROUTE_POINT) })
             } catch(_:IllegalStateException) { null } catch(_:IllegalArgumentException) { null }
         }
-        val found=spread.mapNotNull { offset ->
+        fun score(loop:Loop)=(loop.route.calmShare ?: 50)/100.0 - loop.repeated*1.5 - abs(loop.route.meters-meters)*2.0/meters
+        val found=mutableListOf<Loop>()
+        for(offset in spread) {
+            // Long trips take a while on a phone. Stop at the first good one.
+            if(meters>40_000 && found.any { it.repeated<.12 && abs(it.route.meters-meters)<meters*.12 }) break
             val clockwise=random.nextBoolean()
             var radius=meters/(2*PI)/1.3
             var points=shape(start,base+offset,radius,clockwise)
-            var route=run(points) ?: return@mapNotNull null
-            repeat(2) {
+            var route=run(points) ?: continue
+            for(round in 0..1) {
                 val ratio=meters.toDouble()/route.meters
                 val clean=withoutSpurs(route)
                 val moved=clean.zip(route.stops).any { (p,stop) -> p.distance(route.points[stop.index])>15 }
-                if(abs(ratio-1)<=.1 && !moved) return@repeat
+                if(abs(ratio-1)<=.1 && !moved) break
                 val next=if(abs(ratio-1)>.1) {
                     radius*=ratio.coerceIn(.55,1.7)
                     shape(start,base+offset,radius,clockwise)
                 } else clean
-                val better=run(next) ?: return@repeat
+                val better=run(next) ?: break
                 if(abs(better.meters-meters)<=abs(route.meters-meters)+meters*.05) { route=better;points=next }
             }
-            Loop(route,points.map { Place(it,ROUTE_POINT) },repeated(route.points))
+            found+=Loop(route,points.map { Place(it,ROUTE_POINT) },repeated(route.points))
         }
-        return found.maxByOrNull { loop ->
-            (loop.route.calmShare ?: 50)/100.0 - loop.repeated*1.5 - abs(loop.route.meters-meters)*2.0/meters
-        }
+        return found.maxByOrNull(::score)
     }
 }

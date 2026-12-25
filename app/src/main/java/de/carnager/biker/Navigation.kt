@@ -2,6 +2,18 @@ package de.carnager.biker
 
 import kotlin.math.*
 
+// Never send a rider back for a shaping point that is behind or beside them.
+internal fun List<Place>.withoutPassed(from:Position,end:Position):List<Place> {
+    var rest=this
+    while(rest.firstOrNull()?.name==ROUTE_POINT) {
+        val point=rest.first().position
+        val next=rest.getOrNull(1)?.position ?: end
+        if(from.distance(point)>300 && from.distance(next)>point.distance(next)) break
+        rest=rest.drop(1)
+    }
+    return rest
+}
+
 data class Turn(val index: Int, val arrow: String, val text: String)
 // Shaping points steer a route but are not places where the rider wants to stop.
 const val ROUTE_POINT = "Routenpunkt"

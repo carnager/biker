@@ -15,9 +15,9 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 internal fun Departure(library: Library, search: (String)->Unit, shortcut: (Shortcut)->Unit,
-                       places: ()->Unit, destination: (Place)->Unit) {
+                       places: ()->Unit, loop: ()->Unit, destination: (Place)->Unit) {
     Surface(onClick={ search("Ziel") }, shape=RoundedCornerShape(18.dp),
-        color=bikerColors.surfaceVariant, contentColor=forest) {
+        color=bikerColors.surfaceVariant, contentColor=accent) {
         Row(Modifier.fillMaxWidth().heightIn(min=56.dp).padding(horizontal=16.dp),
             verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             Glyph(Symbol.Search,23.dp,bikerColors.primary)
@@ -37,7 +37,8 @@ internal fun Departure(library: Library, search: (String)->Unit, shortcut: (Shor
         }
         tile(Symbol.Home,"Zuhause") { shortcut(Shortcut.HOME) }
         tile(Symbol.Work,"Arbeit") { shortcut(Shortcut.WORK) }
-        tile(Symbol.Bookmark,"Favoriten",places)
+        tile(Symbol.Bookmark,"Orte",places)
+        tile(Symbol.Loop,"Rundtour",loop)
     }
     Row(Modifier.fillMaxWidth().clickable { search("Start") }.heightIn(min=46.dp).padding(horizontal=5.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
@@ -50,7 +51,7 @@ internal fun Departure(library: Library, search: (String)->Unit, shortcut: (Shor
         if(recent.isNotEmpty()) {
             HorizontalDivider()
             Text("Letzte Ziele",Modifier.padding(start=5.dp,top=6.dp),fontWeight=FontWeight.Bold,
-                color=forest,fontSize=14.sp)
+                color=accent,fontSize=14.sp)
         }
         for(place in recent) Row(Modifier.fillMaxWidth().clickable { destination(place) }
             .heightIn(min=44.dp).padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically,
@@ -59,22 +60,6 @@ internal fun Departure(library: Library, search: (String)->Unit, shortcut: (Shor
             Text(if(place.name=="Kartenpunkt") place.position.coordinates() else place.name,
                 Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
             Glyph(Symbol.Pin,17.dp,bikerColors.primary)
-        }
-    }
-}
-
-@Composable
-internal fun AlternativeCard(profile:Profile, route:Route, alternative:Profile, candidate:Route, select:()->Unit) {
-    Surface(onClick=select,shape=RoundedCornerShape(15.dp),color=Color(0xfffff3e8)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=9.dp),
-            verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            Glyph(Symbol.Route,20.dp,Color(0xffae5208))
-            Column(Modifier.weight(1f)) {
-                Text("${alternative.title} statt ${profile.title}",color=Color(0xff873f08),
-                    style=MaterialTheme.typography.labelLarge)
-                Text(candidate.changesFrom(route,alternative,profile).replace(" m ","\u00a0m ").replace(" km ","\u00a0km "),fontSize=13.sp,lineHeight=17.sp,color=forest)
-            }
-            Text("Wählen",fontSize=13.sp,fontWeight=FontWeight.Bold,color=Color(0xff873f08))
         }
     }
 }

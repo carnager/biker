@@ -1327,6 +1327,7 @@
         ]
       }
     },
+    {"id":"feel","type":"line","source":"trip","filter":["==","k","feel"],"layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":["get","color"],"line-width":["interpolate",["linear"],["zoom"],10,5,14,7,17,9]}},
     {
       "id": "route-arrows",
       "source": "trip",

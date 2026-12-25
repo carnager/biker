@@ -1,8 +1,20 @@
 # Biker für Android
 
-Offline-Routenplaner fürs Fahrrad mit weltweiter Kartenauswahl. Die APK enthält die Weltübersicht, das Ortsverzeichnis und die Routingprofile. Beim ersten Öffnen im Katalog ein Gebiet laden. Danach merkt sich Biker den letzten Kartenausschnitt auf dem Gerät.
+Offline-Routenplaner fürs Fahrrad mit weltweiter Kartenauswahl. Die APK enthält die Weltübersicht, das Ortsverzeichnis und die Routingprofile. Beim ersten Öffnen lädt Biker auf Wunsch die Umgebung des eigenen Standorts oder eines gesuchten Orts. Danach merkt sich Biker den letzten Kartenausschnitt auf dem Gerät.
 
 Die Kopfzeile des Planers antippen oder nach unten ziehen, um die Karte zu vergrößern. Zum Öffnen erneut tippen oder nach oben ziehen. Über **Orte** öffnet sich die Sammlung „Meine Orte“.
+
+## Neu in 2.0
+
+- **Rundtour:** Länge von 5 bis 100 km und Richtung wählen. Biker berechnet auf dem Gerät mehrere Vorschläge und bevorzugt ruhige Wege ohne doppelte Abschnitte. **Andere Rundtour** liefert eine neue Variante. Die Formpunkte lösen unterwegs keine Ansagen aus.
+- **Routen vergleichen:** Alle Profile stehen nebeneinander, mit Zeit, Länge, Anstieg und dem Anteil ruhiger Wege. Die Strecke ist nach **Verkehr**, **Belag** oder **Steigung** eingefärbt. „Ruhig“ zählt autofreie Wege und ruhige Straßen. Grundlage sind Straßentyp, Radinfrastruktur und die Verkehrsschätzung aus den BRouter-Daten, keine Messungen.
+- **Mein Rad:** Stadt & Trekking, E-Bike, Rennrad, Gravel & MTB oder Lastenrad & Anhänger. Das Rad bestimmt Gewicht, Leistung und passende Beläge. **Treppen meiden** ist anfangs aktiv. Führt kein anderer Weg zum Ziel, nutzt die Route trotzdem Treppen und zeigt ihre Anzahl.
+- **Ankunftszeit:** rechnet mit den Steigungen der Reststrecke und lernt pro Rad das eigene Tempo. Gespeichert wird dafür nur ein Faktor.
+- **Hinweise:** nennen den Straßennamen, sofern die Karte ihn eindeutig hergibt, fassen dicht folgende Abbiegungen zusammen und sagen neue Routen und das Ziel an. Musik wird währenddessen leiser. Bei unsicherem GPS bleibt der letzte bestätigte Hinweis abgeblendet sichtbar.
+- **Suche:** Postleitzahl, Ortsteil und Tippfehler verhindern keine Treffer mehr. Fehlt eine Hausnummer in der Karte, bietet Biker die nächste bekannte an und weist darauf hin.
+- **Öffnen mit Biker:** `geo:`-Links, geteilte Adressen und GPX-Dateien aus anderen Apps.
+- **Einstellungen** (Reglersymbol oben rechts oder **Mehr** während der Fahrt): Rad, Tempo, Display, Vibration, Akku und **Sicherung** von Orten, Strecken und Vorlieben als Datei.
+- Außerdem: dunkler Planer, Querformat, Kartendownload im Hintergrund, Standort auch ohne genaues GPS bei der Planung, **Rückgängig** nach einer Sperrung und ein Hinweis, wenn fehlende Routingdaten eine kürzere Strecke verdecken könnten.
 
 ## Bedienung
 
@@ -38,7 +50,7 @@ Fehlt ein Treffer, **Suchgebiet erweitern** öffnen. Unter **Geladen** bei der g
 
 ## Offline-Karten
 
-Unter **Karten → Entdecken** ein Land öffnen oder direkt einen Ort suchen. Mehrere Orte anhaken und den Download bestätigen. Die Größenangabe ist eine Obergrenze für die Auswahl. Ein Ausschnitt um das Ortszentrum kann kleiner als das Stadtgebiet sein. Das Land dient zum Durchsuchen der Ortsliste. Ganze Länder werden nicht auf einmal heruntergeladen.
+Unter **Karten → Entdecken** ein Land öffnen oder direkt einen Ort suchen. Mehrere Orte anhaken und den Download bestätigen. Die Größenangabe ist ein Schätzwert. Der Download läuft im Hintergrund weiter. Ein Ausschnitt um das Ortszentrum kann kleiner als das Stadtgebiet sein. Das Land dient zum Durchsuchen der Ortsliste. Ganze Länder werden nicht auf einmal heruntergeladen.
 
 Über **Mit Umgebung auswählen** lässt sich bei der Ortssuche das Zentrum zusammen mit bis zu acht Nachbargebieten vormerken. Bei bereits geladenen Orten zunächst unter **Geladen** auf **Umgebung laden** tippen. Fehlende Routingdaten werden berücksichtigt, auch wenn ein Kartenausschnitt eine Grenze zwischen zwei Gradquadraten schneidet. Die Auswahl folgt dem Kartenraster und garantiert keine vollständige Abdeckung der Gemeinde. Vor dem Download kann man die Auswahl löschen.
 
@@ -67,14 +79,14 @@ Für Installationen bis 1.4 bleibt das frühere Erweiterungsarchiv auf dem Serve
 
 ## Routenprofil und Vorlieben ab 0.8
 
-Biker berechnet zuerst das gewählte Profil und zeigt die Strecke an, sobald sie bereit ist. Die übrigen Profile folgen im Hintergrund. Bei deutlichen Unterschieden zeigt die orange Karte eine Alternative mit Zeit, Hauptstraßenanteil, Anstieg oder Belag. **Wählen** wechselt zur Alternative. Ein zweiter Tipp wechselt zurück. Bei unterschiedlichen Leistungsannahmen steht die absolute Zeit mit der angenommenen Leistung anstelle einer Zeitersparnis.
+Biker berechnet zuerst das gewählte Profil und zeigt die Strecke an, sobald sie bereit ist. Die übrigen Profile folgen im Hintergrund. Ein Tipp auf eine Profilkarte oder die orange Linie wechselt die Strecke. Eine Alternative erscheint nur bei einem spürbaren Vorteil. Bei unterschiedlichen Leistungsannahmen steht die absolute Zeit mit der angenommenen Leistung anstelle einer Zeitersparnis.
 
-Auf den grünen Fahrradknopf im Planer tippen, vor oder nach der Zielwahl. In der Profilauswahl zeigt Biker pro Strecke Distanz, geschätzte Zeit und Anstieg. Ein Profil antippen, um Höhenverlauf, Beläge sowie Radweg- und Hauptstraßenlänge anzusehen. **Übernehmen** zeigt die gewählte Strecke blau und eine abweichende Alternative orange.
+Auf den Fahrradknopf im Planer tippen, vor oder nach der Zielwahl. In der Profilauswahl zeigt Biker pro Strecke Distanz, geschätzte Zeit und Anstieg. Ein Profil antippen, um Höhenverlauf, Beläge sowie Radweg- und Hauptstraßenlänge anzusehen. **Übernehmen** zeigt die gewählte Strecke blau und eine abweichende Alternative orange.
 
 - **Alltag** bevorzugt Radwege, ausgewiesene Radverbindungen und Fahrradstraßen.
 - **Schnell** übernimmt die zeitlich günstigere Variante aus Alltag und einem Profil mit geringeren Zuschlägen für befestigte Straßen. Bei Zeitgleichheit zählt die kürzere Strecke. Gespeicherte Direkt-Routen bleiben kompatibel.
 - **Entspannt** gewichtet Hauptstraßen, schlechte Oberflächen und Anstiege stärker.
-- **Sportlich** bevorzugt glatte Beläge und lässt mehr Steigung zu. Die Zeitschätzung verwendet 165 W statt 100 W. Ein Zeitvorteil kann daher auch von der angenommenen Leistung kommen.
+- **Sportlich** bevorzugt glatte Beläge und lässt mehr Steigung zu. Die Zeitschätzung verwendet das 1,65-Fache der Leistung des gewählten Rads, bei Stadt & Trekking 165 W statt 100 W. Ein Zeitvorteil kann daher auch von der angenommenen Leistung kommen.
 
 **Steile Anstiege**, **Kopfsteinpflaster und raue Wege** und **Hauptstraßen** lassen sich für alle Profile abwerten. Das sind Vorlieben und keine Sperren. Die App speichert die Einstellungen lokal und verwendet sie auch beim Neuberechnen während einer Fahrt. Gespeicherte Strecken nutzen ihr jeweiliges Profil mit den aktuellen Vorlieben.
 
@@ -90,7 +102,7 @@ Während der Navigation zeigt **Mehr** das nächste Zwischenziel. Mit aktuellem 
 
 ## Strecke bearbeiten ab 1.9
 
-Die orange Alternative direkt auf der Karte auswählen. Unter **Bearbeiten** die blaue Linie auf eine andere Straße ziehen, um einen Routenpunkt einzufügen. Zwei Punkte auf der Linie markieren einen Abschnitt von 30 m bis 3 km. Mit **Bevorzugen** oder **Meiden** als Wunsch speichern. Im Profil lassen sich diese Wünsche unter **Meine Abschnitte** ansehen, umkehren und entfernen. **Steigung und Belag** markiert Steigungen und Gefälle ab 6 % sowie Pflaster und Naturwege.
+Die orange Alternative direkt auf der Karte auswählen. Unter **Bearbeiten** die blaue Linie auf eine andere Straße ziehen, um einen Routenpunkt einzufügen. Zwei Punkte auf der Linie markieren einen Abschnitt von 30 m bis 3 km. Mit **Bevorzugen** oder **Meiden** als Wunsch speichern. Im Profil lassen sich diese Wünsche unter **Eigene Abschnitte, Kartenpunkte und Lernen** ansehen, umkehren und entfernen. **Steigung und Belag** markiert Steigungen und Gefälle ab 6 % sowie Pflaster und Naturwege.
 
 **Aus Fahrten lernen** im Profil ist anfangs ausgeschaltet. Wenn die Funktion aktiv ist, merkt sich Biker nach bestätigten Abweichungen kurze Abschnitte der ursprünglichen und der neu berechneten Strecke lokal. Ab vier verschiedenen Fahrten kann Biker einen Abschnitt vorschlagen. Erst nach Bestätigung wird er bei der Planung berücksichtigt. Ausschalten löscht die Beobachtungen. Bestätigte Abschnitte bleiben erhalten. Simulierte Fahrten zählen nicht mit.
 
@@ -116,7 +128,7 @@ Die Fahrtansicht zoomt vor Manövern stufenlos heran. Der Kompass rechts oben ze
 
 Die Abbiegehinweise berücksichtigen die Geschwindigkeit. Bei kurzen Abständen erscheint das nächste Manöver als zweite Zeile. Fehlt nur die Detailkarte, bleiben die Route und ihre Hinweise aktiv. Fehlende Routingdaten können nach einer Abweichung die Neuberechnung verhindern. Vor der Fahrt lassen sich fehlende Abschnitte über **Offline-Lücken schließen** laden.
 
-**Übersicht** zeigt die ganze Strecke. Unter **Mehr** lassen sich Norden oben und die Kartenhelligkeit wählen. Im Modus **Automatisch** wechselt die Fahrtansicht anhand der GPS-Position und der Uhrzeit bei einem geschätzten Sonnenstand unter −3° in den Nachtmodus. Dafür ist keine Internetverbindung erforderlich.
+**Übersicht** zeigt die ganze Strecke. Unter **Mehr → Einstellungen** lassen sich Norden oben und die Darstellung wählen. Im Modus **Automatisch** wechselt die Fahrtansicht anhand der GPS-Position und der Uhrzeit bei einem geschätzten Sonnenstand unter −3° in den Nachtmodus. Dafür ist keine Internetverbindung erforderlich.
 
 Biker wartet bei einer kleinen seitlichen Abweichung länger auf bestätigte Bewegung als bei einem klaren Abbiegen. Im Stand sollen einzelne GPS-Sprünge keine Neuberechnung auslösen. Bei einer Neuberechnung berücksichtigt Biker die Fahrtrichtung. Führt der Weg zunächst zurück, prüft die App bei geeigneten Strecken eine Möglichkeit in Fahrtrichtung. Für diese zweite Variante gelten höchstens 20 % und 450 m zusätzliche Strecke sowie höchstens 25 % und zwei Minuten zusätzliche Fahrzeit. Ein naher Pflichtstopp hat Vorrang.
 
@@ -126,23 +138,23 @@ Für Ansagen muss eine lokale deutsche Stimme der Android-Sprachausgabe installi
 
 ## Touren ab 1.0
 
-Auf der Karte rechts oben **Touren** antippen. Der Knopf steht neben „Orte“. Während einer Fahrt steht der Bereich unter **Mehr → Touren · GPX · Akkusparen** zur Verfügung.
+Auf der Karte rechts oben **Touren** antippen. Der Knopf steht neben „Orte“. Während einer Fahrt steht der Bereich unter **Mehr → Touren** zur Verfügung.
 
 - **Aufnahme starten** zeichnet GPS-Punkte mit Zeit und, falls geliefert, Höhe im privaten App-Speicher auf. Dafür ist keine geplante Route nötig. Die rote Anzeige und die Android-Benachrichtigung öffnen die Steuerung beziehungsweise bieten Pause und Beenden an. Die Aufzeichnung läuft unabhängig weiter, wenn die Navigation endet. Zum Abschließen die Aufnahme separat beenden. Im Pausenmodus erhält die Aufnahme keine Standortupdates. Beim Fortsetzen und nach GPS-Lücken über 30 Sekunden beginnt ein neuer Abschnitt.
 - **Gespeicherte Touren** antippen, um Strecke, Dauer und Durchschnittsgeschwindigkeit zu sehen. Die Dauer basiert auf den Zeitstempeln innerhalb der Abschnitte und kann auch Standzeiten enthalten. Über **Löschen** verschwindet die lokale Kopie. Exportierte Dateien bleiben bestehen.
 - **GPX importieren** öffnet die Android-Dateiauswahl. Unterstützt sind UTF-8-Dateien bis 12 MB mit bis zu 100.000 Track- oder Routenpunkten. Tracks haben Vorrang vor Routen. Einzelne Wegpunkte, Erweiterungen und fremde Abbiegeanweisungen werden nicht übernommen. Über **Karte** öffnet sich die Vorschau. Bei mehreren Abschnitten den gewünschten Abschnitt wählen. **Track folgen** zeigt den Originalverlauf, die Reststrecke und Abweichungen. In diesem Modus gibt es keine Abbiegeansagen und keine automatische Neuberechnung.
 - **Aktuelle Strecke als GPX speichern** exportiert eine geplante Route als GPX-Track. Gespeicherte Touren lassen sich ebenfalls exportieren. Die Datei enthält gegebenenfalls genaue Koordinaten, Zeitstempel und Höhen. Den Speicherort wählt man selbst.
 - **In der Nähe** durchsucht alle geladenen Detailkarten im Umkreis von 30 km. In der ungefilterten Übersicht erscheinen zuerst der nächste Fahrradparkplatz, Trinkbrunnen, Fahrradladen und die nächste Reparaturstation, soweit vorhanden. Es folgen weitere POIs, insgesamt bis zu 40 Treffer. Mit einer einzelnen Kategorie und leerem Suchfeld zeigt **Auf Karte** die Kategorie in der Planung und zentriert den nächsten Treffer. Namenlose Orte erhalten auch in der Zielsuche einen Hinweis auf eine Straße in höchstens 80 m Entfernung oder ersatzweise Koordinaten. „Nahe“ ist eine Orientierungshilfe und keine geprüfte Adresse. Die Himmelsrichtung und Entfernung beziehen sich auf die Kartenmitte, bei laufender Fahrt oder Aufnahme möglichst auf die GPS-Position. Verfügbarkeit und Zugänglichkeit können vor Ort abweichen. Einträge lassen sich auf der Karte zeigen, als Ziel oder bei bestehendem Ziel als Stopp übernehmen.
-- **Akkusparmodus** fordert bei der Aufnahme alle vier Sekunden GPS an. Die Navigation wählt je nach Tempo, Entfernung zum nächsten Manöver und Genauigkeit Intervalle von einer, zwei oder vier Sekunden. In den letzten 200 m vor einer Abbiegung, bei unsicherer Position und während der Neuberechnung fordert sie sekündliche Updates an. Die Kamera verzichtet im Sparmodus auf Übergangsanimationen.
-- **Display aktiv halten und dimmen** ist separat zuschaltbar und anfangs aus. Es hält die Karte während der Navigation im Vordergrund sichtbar. Auf langen ruhigen Abschnitten einer berechneten Strecke dimmt Biker das eigene Fenster nach 15 Sekunden. Berühren, Anhalten, ein nahendes Manöver oder unsicherer GPS-Empfang stellt die normale Helligkeit wieder her. Manuelles Sperren bleibt möglich. Die tatsächliche Laufzeit hängt vom Gerät und der Bildschirmnutzung ab.
+- **Einstellungen → Akkusparmodus** fordert bei der Aufnahme alle vier Sekunden GPS an. Die Navigation wählt je nach Tempo, Entfernung zum nächsten Manöver und Genauigkeit Intervalle von einer, zwei oder vier Sekunden. In den letzten 200 m vor einer Abbiegung, bei unsicherer Position und während der Neuberechnung fordert sie sekündliche Updates an. Die Kamera verzichtet im Sparmodus auf Übergangsanimationen.
+- **Display beim Navigieren anlassen** ist anfangs aktiv. **Auf langen Abschnitten dimmen** ist separat zuschaltbar und bei hellem Umgebungslicht ohne Wirkung. Auf langen ruhigen Abschnitten einer berechneten Strecke dimmt Biker das eigene Fenster nach 15 Sekunden. Berühren, Anhalten, ein nahendes Manöver oder unsicherer GPS-Empfang stellt die normale Helligkeit wieder her. Manuelles Sperren bleibt möglich. Die tatsächliche Laufzeit hängt vom Gerät und der Bildschirmnutzung ab.
 
 ## Fahrtansicht ab 1.9
 
 - Über das Tachosymbol oder durch horizontales Wischen auf der Fahrtleiste zwischen Karte und Tacho wechseln. Der Tacho zeigt Geschwindigkeit, Strecke, Fahrzeit, geschätzten Anstieg bei ausreichend genauen Höhendaten und die erwartete Ankunft.
 - **Pause** unterbricht die GPS-Abfragen und Ansagen der Navigation. Eine getrennte Tourenaufnahme hat ihre eigene Pausenfunktion. Bei der Ankunft kann Biker den Rückweg zum ursprünglichen Start neu planen.
-- Nach dem Verschieben der Karte folgt Biker nach 15 Sekunden wieder der Fahrt. Unter **Mehr** sind auch 30 Sekunden und **Aus** wählbar. Die Übersicht bleibt offen.
+- Nach dem Verschieben der Karte folgt Biker nach 15 Sekunden wieder der Fahrt. In den Einstellungen sind auch 30 Sekunden und **Nie** wählbar. Die Übersicht bleibt offen.
 - Bei einer Sperrung das Umleitungssymbol unter dem Tacho antippen, um den Weg etwa 80 m voraus zu meiden. Unter **Mehr** lässt sich die letzte Umleitung aufheben.
-- **Mehr → Vibration** aktiviert optionale Abbiegehinweise. Ein langer Impuls bedeutet links, zwei kurze rechts, drei Wenden oder Kreisverkehr. Dafür verwendet Biker die Vibrationsberechtigung.
+- **Einstellungen → Vibration** aktiviert optionale Abbiegehinweise. Ein langer Impuls bedeutet links, zwei kurze rechts, drei Wenden oder Kreisverkehr. Dafür verwendet Biker die Vibrationsberechtigung.
 
 ## Lokal bauen
 

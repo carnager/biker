@@ -1,7 +1,5 @@
 package de.carnager.biker
 
-import androidx.core.content.edit
-
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -10,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.graphics.*
@@ -20,7 +19,6 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.roundToLong
 
 private fun distance(m: Int) = if (m < 1000) "$m m" else String.format(Locale.GERMANY, "%.1f km", m / 1000.0)
 
@@ -54,17 +52,20 @@ private fun TurnSign(arrow:String,small:Boolean=false) {
 
 @Composable
 fun Maneuver(ride:Ride,night:Boolean) {
-    val g=ride.guidance
+    // While the position is unclear, keep showing the last confirmed turn, greyed out.
+    val held=ride.guidance.held
+    val g=held ?: ride.guidance
     val quiet=g.distance!=null && g.distance>650 && g.then==null
     Surface(color=if(night) Color(0xff102b31) else forest,contentColor=Color.White) {
         Column(Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=if(quiet) 10.dp else 14.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+            if(held!=null) Text(ride.guidance.text,Modifier.padding(bottom=6.dp),color=lime,fontSize=16.sp,fontWeight=FontWeight.SemiBold)
+            Row(Modifier.alpha(if(held!=null) .55f else 1f),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
                 if(g.arrow.isNotBlank()) TurnSign(g.arrow,quiet)
                 Column(Modifier.weight(1f)) {
                     g.distance?.let {
                         Text(distance(it),fontSize=if(quiet) 25.sp else 36.sp,lineHeight=if(quiet) 29.sp else 39.sp,fontWeight=FontWeight.Bold)
                     }
-                    Text(g.text,fontSize=if(quiet) 16.sp else 19.sp,lineHeight=23.sp,fontWeight=FontWeight.SemiBold,maxLines=2)
+                    Text(g.street ?: g.text,fontSize=if(quiet) 17.sp else 22.sp,lineHeight=26.sp,fontWeight=FontWeight.SemiBold,maxLines=2)
                 }
             }
             if(g.then!=null && g.thenMeters!=null) {
@@ -83,9 +84,8 @@ fun GuidancePanel(ride: Ride, night: Boolean, following: Boolean,
                   mute: () -> Unit, pause:()->Unit, center: () -> Unit, menu: () -> Unit) {
     val g=ride.guidance
     val accent=if(night) Color(0xff81e6ca) else forest
-    val remaining=g.remaining
-    val minutes=if(remaining!=null && ride.route.meters>0 && !ride.route.trackOnly)
-        (ride.route.seconds.toDouble()*remaining/ride.route.meters/60).roundToLong().coerceAtLeast(1) else null
+    val remaining=ride.steady.remaining
+    val minutes=ride.minutesLeft()
     Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=12.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
         Column(Modifier.weight(1f)) {
@@ -93,7 +93,7 @@ fun GuidancePanel(ride: Ride, night: Boolean, following: Boolean,
                 Text(distance(remaining),fontSize=23.sp,fontWeight=FontWeight.Bold,color=accent)
                 if(minutes!=null) {
                     val eta=LocalTime.now().plusMinutes(minutes).format(DateTimeFormatter.ofPattern("HH:mm"))
-                    Text("$minutes Min. · $eta Uhr",fontSize=14.sp)
+                    Text("${durationText(minutes.toInt())} · $eta Uhr",fontSize=14.sp)
                 } else Text("GPX-Track",fontSize=14.sp)
             } else Text(if(g.arrived) "Ziel erreicht" else "Navigation",color=accent,fontWeight=FontWeight.Bold)
         }
@@ -105,61 +105,57 @@ fun GuidancePanel(ride: Ride, night: Boolean, following: Boolean,
         }
         control(if(following) "Übersicht" else "Zentrieren",if(following) Symbol.Fit else Symbol.Locate,center)
         if(ride.voice) control(if(ride.muted) "Ton an" else "Stumm",if(ride.muted) Symbol.Silent else Symbol.Sound,mute)
+        else if(ride.voiceMissing && !ride.route.trackOnly) control("Stimme fehlt",Symbol.Silent,menu)
         if(!g.arrived) control(if(ride.paused) "Fortsetzen" else "Pause",if(ride.paused) Symbol.Play else Symbol.Pause,pause)
         control("Mehr",Symbol.More,menu)
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RideMenu(ride: Ride, light: Lighting, choose: (Lighting)->Unit, north: Boolean,
-             toggleNorth: ()->Unit, tools: ()->Unit, add: ()->Unit, skip: ()->Unit, undo: ()->Unit, stop:()->Unit, close: ()->Unit) {
-    val next = ride.remainingStops().firstOrNull()
-    val enabled = ride.fix!=null && !ride.updating && !ride.guidance.arrived
-    AlertDialog(onDismissRequest=close,title={ Text("Fahrt") },text={
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            val context=androidx.compose.ui.platform.LocalContext.current
-            val prefs=remember { context.getSharedPreferences("navigation",0) }
-            var haptics by remember { mutableStateOf(prefs.getBoolean("vibrate",false)) }
-            var timeout by remember { mutableIntStateOf(prefs.getInt("recenter",15)) }
-            Text("Kartenhelligkeit")
-            Row {
-                Lighting.entries.forEach { mode ->
-                    TextButton(onClick={ choose(mode) },contentPadding=PaddingValues(horizontal=6.dp)) {
-                        Text((if (mode==light) "✓ " else "")+mode.title)
-                    }
+internal fun RideMenu(ride:Ride,add:()->Unit,nearby:()->Unit,skip:()->Unit,undo:()->Unit,tours:()->Unit,
+                      settings:()->Unit,voice:()->Unit,stop:()->Unit,close:()->Unit) {
+    val next=ride.remainingStops().firstOrNull { it.name!=ROUTE_POINT }
+    val ready=ride.fix!=null && !ride.updating && !ride.guidance.arrived
+    ModalBottomSheet(onDismissRequest=close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),
+        containerColor=bikerColors.surface,contentColor=bikerColors.onSurface) {
+        // Big targets. This menu is used with gloves and on rough roads.
+        @Composable fun RowScope.tile(symbol:Symbol,title:String,on:Boolean=true,action:()->Unit) {
+            Surface(onClick=action,enabled=on,modifier=Modifier.weight(1f).heightIn(min=76.dp),shape=RoundedCornerShape(20.dp),
+                color=bikerColors.surfaceContainerHigh,contentColor=if(on) accent else bikerColors.outline) {
+                Column(Modifier.padding(10.dp),horizontalAlignment=Alignment.CenterHorizontally,
+                    verticalArrangement=Arrangement.spacedBy(5.dp,Alignment.CenterVertically)) {
+                    Glyph(symbol,25.dp)
+                    Text(title,fontSize=15.sp,lineHeight=18.sp,fontWeight=FontWeight.SemiBold,
+                        textAlign=androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Text("Norden oben",Modifier.weight(1f))
-                Switch(north,{ toggleNorth() })
-            }
-            TextButton(onClick={
-                timeout=when(timeout) { 0->15; 15->30; else->0 }
-                prefs.edit { putInt("recenter",timeout) }
-            }) { Text("Zentrieren · "+if(timeout==0) "Aus" else "nach $timeout s") }
-            if(!ride.route.trackOnly) {
-                Row(verticalAlignment=Alignment.CenterVertically) {
-                    Text("Vibration",Modifier.weight(1f))
-                    Switch(haptics,{ haptics=it;prefs.edit { putBoolean("vibrate",it) } })
-                }
-                Text("Links einmal lang, rechts zweimal kurz. Wenden und Kreisverkehr dreimal.",fontSize=13.sp,lineHeight=16.sp)
-            }
-            HorizontalDivider()
-            TextButton(onClick=tools) { Text("Touren · GPX · Akkusparen") }
-            if (!ride.route.trackOnly) {
-            if (next!=null) {
-                Text("Nächster Stopp · ${next.name}",Modifier.padding(top=10.dp))
-                TextButton(onClick=skip,enabled=enabled) { Text("Stopp überspringen") }
-            }
-            if (ride.preferences.blocked.isNotEmpty()) {
-                TextButton(onClick=undo,enabled=enabled) { Text("Letzte Umleitung aufheben") }
-            }
-            TextButton(onClick=add,enabled=enabled) { Text("+ Zwischenziel suchen") }
-            Text(if (enabled) "Für eine Umleitung oder einen Stopp lange auf die Karte drücken."
-                else "Für Änderungen ist eine aktuelle GPS-Position nötig.")
-            if (!ride.voice) Text("Keine deutsche Offline-Stimme verfügbar",fontSize=13.sp)
-            } else Text("Originaler GPX-Verlauf ohne Abbiegehinweise und Neuberechnung.")
         }
-    },dismissButton={ TextButton(onClick=stop) { Text("Fahrt beenden",color=MaterialTheme.colorScheme.error) } },
-        confirmButton={ TextButton(onClick=close) { Text("Schließen") } })
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal=16.dp).padding(bottom=20.dp),
+            verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            if(!ride.route.trackOnly) {
+                Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    tile(Symbol.Search,"Stopp suchen",ready,add)
+                    tile(Symbol.Pin,"In der Nähe",true,nearby)
+                }
+                if(next!=null || ride.preferences.blocked.isNotEmpty()) Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    if(next!=null) tile(Symbol.Nav,"${next.name.take(24)} überspringen",ready,skip)
+                    if(ride.preferences.blocked.isNotEmpty()) tile(Symbol.Reset,"Letzte Sperre aufheben",ready,undo)
+                }
+                Text(if(ready) "Lange auf die Karte drücken, um dort zu stoppen oder die Stelle zu meiden."
+                    else "Änderungen sind möglich, sobald GPS und Route bereit sind.",fontSize=14.sp,color=bikerColors.onSurfaceVariant)
+            } else Text("Du folgst dem GPX-Track im Original, ohne Abbiegehinweise und Neuberechnung.",fontSize=14.sp)
+            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                tile(Symbol.Route,"Touren",true,tours)
+                tile(Symbol.Settings,"Einstellungen",true,settings)
+            }
+            if(ride.voiceMissing && !ride.route.trackOnly) OutlinedButton(onClick=voice,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) {
+                Glyph(Symbol.Silent,20.dp); Text("  Deutsche Stimme installieren")
+            }
+            Button(onClick=stop,modifier=Modifier.fillMaxWidth().heightIn(min=60.dp),shape=RoundedCornerShape(20.dp),
+                colors=ButtonDefaults.buttonColors(containerColor=Color(0xff982e39),contentColor=Color.White)) {
+                Text("Fahrt beenden",fontSize=17.sp,fontWeight=FontWeight.Bold)
+            }
+        }
+    }
 }

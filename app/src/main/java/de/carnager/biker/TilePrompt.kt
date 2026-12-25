@@ -27,18 +27,15 @@ fun TilePrompt(area: Area, towns: Towns?, modifier: Modifier, dismiss: () -> Uni
             loading = false
         }
     }
-    Surface(modifier, shape = RoundedCornerShape(18.dp), color = Color.White, shadowElevation = 6.dp) {
+    Surface(modifier, shape = RoundedCornerShape(18.dp), color = bikerColors.surface, contentColor = bikerColors.onSurface, shadowElevation = 6.dp) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text("Offline-Karte fehlt", style = MaterialTheme.typography.titleMedium)
             Text(towns?.label(area.tile).orEmpty().ifBlank { area.title }, style = MaterialTheme.typography.bodyMedium)
-            val size = buildList {
-                if (area.needsMap) add("OpenFreeMap · 85 Kacheln bis 49 MB")
-                if (area.needsRoads) add("BRouter · bis 50 MB")
-            }
+            val size = listOf(area).typicalMegabytes()
             Text(when {
                 failed -> "Download fehlgeschlagen. Verbindung und Speicher prüfen."
                 loading -> progress
-                else -> size.joinToString("\n")
+                else -> "Etwa $size MB · danach ohne Netz nutzbar"
             }, style = MaterialTheme.typography.bodySmall)
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,

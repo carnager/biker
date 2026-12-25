@@ -138,7 +138,7 @@ fun CurrentPosition(iconOnly:Boolean=false, automatic:Boolean=false, choose: (Po
             contentDescription=if(waiting) "Standortsuche abbrechen" else "Auf meinen Standort zentrieren"
         }) {
             if(waiting) CircularProgressIndicator(Modifier.size(21.dp),strokeWidth=2.dp)
-            else Glyph(Symbol.Locate,23.dp,forest)
+            else Glyph(Symbol.Locate,23.dp,accent)
         }
         LaunchedEffect(message) {
             message?.let { android.widget.Toast.makeText(context,it,android.widget.Toast.LENGTH_LONG).show() }

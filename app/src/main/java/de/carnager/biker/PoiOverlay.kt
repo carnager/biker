@@ -101,8 +101,8 @@ internal fun PoiOverlay(map:MapLibreMap,index:Lazy<Addresses>,category:String?,c
     }
     if(controls) {
         Surface(Modifier.padding(start=12.dp,top=68.dp),shape=CircleShape,
-            color=if(category==null) Color.White else forest,
-            contentColor=if(category==null) forest else Color.White,shadowElevation=4.dp) {
+            color=if(category==null) bikerColors.surface else forest,
+            contentColor=if(category==null) accent else Color.White,shadowElevation=4.dp) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 TextButton(onClick={picker=true},contentPadding=PaddingValues(horizontal=12.dp),
                     colors=ButtonDefaults.textButtonColors(contentColor=LocalContentColor.current)) {

@@ -66,6 +66,9 @@ internal class MapIndexes(private val dir:File, private val towns:Towns?, tiles:
         return index
     }
 
+    // Build the files that the first search would otherwise have to wait for.
+    fun prepare() { for(tile in labels.keys) { street(tile); pois(tile) } }
+
     @Synchronized fun street(tile:Tile):StreetIndex {
         streets[tile]?.let { return it }
         val index=StreetIndex(labels.getValue(tile),TileAddresses.index(dir,tile),readPois=false)

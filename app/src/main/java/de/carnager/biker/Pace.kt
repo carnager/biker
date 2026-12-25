@@ -1,12 +1,16 @@
 package de.carnager.biker
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 
 // Learns one number per bike: how the rider's real time compares with the
 // engine's estimate. No positions or individual rides are stored.
 internal object Pace {
-    @Volatile var factor=1.0
+    // Observable, so shown times follow a change of bike.
+    var factor by mutableDoubleStateOf(1.0)
         private set
     private fun prefs(context:Context)=context.getSharedPreferences("pace",0)
     fun load(context:Context,bike:Bike) {

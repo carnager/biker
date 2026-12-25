@@ -8,6 +8,7 @@ import android.os.Build
 import androidx.core.content.edit
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import java.io.File
 
 internal data class DownloadState(val total:Int,val done:Int,val current:String,val detail:String="")
@@ -32,6 +33,13 @@ internal object Downloads {
         try { context.startForegroundService(Intent(context,DownloadService::class.java)) }
         catch(_:RuntimeException) { state.value=null; result.value=DownloadResult(places,emptyList()) }
     }
+    // Single areas requested from the map wait here for the same service.
+    suspend fun fetch(context:Context,place:Place,progress:(String)->Unit) {
+        check(state.value==null)
+        start(context,listOf(place))
+        state.first { s -> s?.let { progress(it.detail.ifEmpty { "Download läuft …" }) }; s==null }
+        check(result.value?.failed?.isEmpty()==true)
+    }
     fun cancel(context:Context) { context.stopService(Intent(context,DownloadService::class.java)) }
 
     suspend fun run(context:Context) {
@@ -47,6 +55,10 @@ internal object Downloads {
                 store.install(listOf(area)) { text -> state.value=DownloadState(queue.size,i,place.name,text) }
                 if(area.needsMap) centers.edit {
                     putString(area.tile.id,"${place.position.lon}\t${place.position.lat}\t${place.name}")
+                }
+                if(area.needsMap) withContext(Dispatchers.IO) {
+                    // Search still works without this, the first query is just slower.
+                    runCatching { MapIndexes(store.files,null,setOf(area.tile)).prepare() }
                 }
                 loaded+=place
             } catch(e:CancellationException) { throw e }

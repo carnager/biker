@@ -6,6 +6,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -19,24 +20,24 @@ import androidx.compose.ui.window.DialogProperties
 import kotlin.math.roundToInt
 
 enum class Mark(val title: String) { PREFER("Bevorzugen"), AVOID("Meiden") }
-private val pine = Color(0xff066650)
-private val mist = Color(0xffe6f4ee)
+private val pine get() = bikerColors.primary
+private val mist get() = bikerColors.secondaryContainer
 
 
 @Composable
-fun ProfileButton(profile: Profile, route: Route?, open: () -> Unit) {
+fun ProfileButton(profile: Profile, bike: Bike, route: Route?, open: () -> Unit) {
     Row(if(route==null) Modifier else Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
         Surface(onClick=open,color=mist,contentColor=pine,shape=RoundedCornerShape(24.dp)) {
             Row(Modifier.padding(horizontal=12.dp, vertical=8.dp),
                 horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
                 Glyph(Symbol.Bike,22.dp)
-                Text(profile.title,style=MaterialTheme.typography.titleSmall)
+                Text(if(route==null) profile.title else bike.title,style=MaterialTheme.typography.titleSmall,maxLines=1)
                 Glyph(Symbol.Down,16.dp)
             }
         }
         route?.terrain?.let { terrain ->
             Spacer(Modifier.weight(1f))
-            Text(listOfNotNull(terrain.climb?.let { "↑ $it m" },
+            Text(listOfNotNull(terrain.stairs.takeIf { it>0 }?.let { if(it==1) "1 Treppe" else "$it Treppen" },
                 "${(terrain.cycleMeters*100.0/route.meters.coerceAtLeast(1)).roundToInt()} % Radwege").joinToString("  ·  "),
                 color=pine,fontSize=13.sp)
         }
@@ -73,7 +74,8 @@ private fun TerrainView(route: Route) {
         }
     } else Text("Höhendaten unvollständig")
     Text("Wege und Belag",style=MaterialTheme.typography.titleMedium)
-    Text("${routeLength(t.cycleMeters)} Radwege und Fahrradstraßen\n${routeLength(t.majorMeters)} Hauptstraßen")
+    Text("${routeLength(t.cycleMeters)} Radwege und Fahrradstraßen\n${routeLength(t.majorMeters)} Hauptstraßen"+
+        if(t.stairs>0) "\n${t.stairs} ${if(t.stairs==1) "Treppe" else "Treppen"} · ${t.stepMeters} m schieben oder tragen" else "")
     for ((kind,metres) in t.surfaces.entries.sortedByDescending { it.value }) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
             Text(kind.title,style=MaterialTheme.typography.bodyMedium)
@@ -90,7 +92,7 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
     var selected by remember { mutableStateOf(profile) }
     var draft by remember { mutableStateOf(preferences) }
     Dialog(onDismissRequest=dismiss, properties=DialogProperties(usePlatformDefaultWidth=false)) {
-        Surface(color=Color.White,modifier=Modifier.fillMaxSize()) {
+        Surface(color=bikerColors.surface,modifier=Modifier.fillMaxSize()) {
             Column(Modifier.systemBarsPadding().padding(horizontal=16.dp)) {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                     Text("Routenprofil",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
@@ -98,10 +100,13 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text("Mein Rad",style=MaterialTheme.typography.titleMedium)
+                    BikeChips(draft.bike) { draft=draft.copy(bike=it) }
+                    Text(draft.bike.description,style=MaterialTheme.typography.bodySmall)
                     for (choice in Profile.entries) {
                         val r = options[choice]
                         Surface(onClick={ selected=choice },shape=RoundedCornerShape(14.dp),
-                            color=if (selected==choice) mist else Color(0xfff5f6f7),
+                            color=if (selected==choice) mist else bikerColors.surfaceContainerLow,
                             border=if (selected==choice) BorderStroke(1.dp,pine) else null) {
                             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                                 Row(verticalAlignment=Alignment.CenterVertically) {
@@ -112,7 +117,7 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                                 }
                                 Text(choice.description,style=MaterialTheme.typography.bodySmall)
                                 if (r?.terrain!=null) {
-                                    Text("${r.cycleShare} % Radwege · ${routeLength(r.terrain.majorMeters)} Hauptstraße",
+                                    Text(listOfNotNull(r.calmShare?.let { "$it % ruhig" },"${r.cycleShare} % Radwege","${routeLength(r.terrain.majorMeters)} Hauptstraße").joinToString(" · "),
                                         fontSize=13.sp,color=pine)
                                     val base=options[selected]
                                     if (base!=null && choice!=selected && r.points==base.points)
@@ -121,7 +126,7 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                             }
                         }
                     }
-                    if (options.isNotEmpty()) Text("Geschätzte Zeiten bei 100 W, Sportlich bei 165 W.",
+                    if (options.isNotEmpty()) Text("Zeiten für ${preferences.bike.title} bei ${preferences.bike.power} W, Sportlich bei ${(preferences.bike.power*1.65).roundToInt()} W, angepasst an dein Tempo.",
                         style=MaterialTheme.typography.bodySmall)
                     if (draft!=preferences && options.isNotEmpty()) Text("Werte vor Änderung der Vorlieben",color=pine)
                     options[selected]?.let { TerrainView(it) }
@@ -134,10 +139,17 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                             Text(title,Modifier.padding(start=12.dp))
                         }
                     }
+                    if(!draft.bike.carriesNothing) Avoid("Treppen",draft.noSteps) { draft=draft.copy(noSteps=it) }
                     Avoid("Steile Anstiege",draft.flat) { draft=draft.copy(flat=it) }
                     Avoid("Kopfsteinpflaster und raue Wege",draft.smooth) { draft=draft.copy(smooth=it) }
                     Avoid("Hauptstraßen",draft.quiet) { draft=draft.copy(quiet=it) }
                     HorizontalDivider()
+                    var expert by rememberSaveable { mutableStateOf(false) }
+                    TextButton(onClick={expert=!expert}) {
+                        Text(if(expert) "Eigene Abschnitte und Lernen ausblenden" else "Eigene Abschnitte, Kartenpunkte und Lernen")
+                        Glyph(if(expert) Symbol.Up else Symbol.Down,16.dp)
+                    }
+                    if(expert) {
                     Text("Meine Abschnitte",style=MaterialTheme.typography.titleMedium)
                     Text("Zum Auswählen auf der geplanten Route „Bearbeiten“ öffnen. Antippen zum Anzeigen und Ändern.",fontSize=13.sp)
                     for(section in preferences.sections) {
@@ -177,6 +189,7 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                                     else draft.copy(avoided=points-point)
                             }) { Text("Entfernen") }
                         }
+                    }
                     }
                 }
                 Button(onClick={apply(selected,draft,null)},modifier=Modifier.fillMaxWidth().padding(vertical=8.dp)) {

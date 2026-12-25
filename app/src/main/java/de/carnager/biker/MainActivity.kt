@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ensureActive
 import org.maplibre.android.MapLibre
@@ -56,7 +58,7 @@ import java.io.File
 import java.io.IOException
 import kotlin.math.roundToInt
 
-private val green = Color(0xff066650)
+private val green get() = bikerColors.primary
 private val ink = Color(0xff132f2a)
 private fun Position.point() = Point.fromLngLat(lon, lat)
 private fun Position.latLng() = LatLng(lat, lon)
@@ -85,6 +87,12 @@ class MainActivity : ComponentActivity() {
     }
     private var readyMap by mutableStateOf<MapLibreMap?>(null)
     private var select: (Position) -> Unit = {}
+    private var incoming by mutableStateOf<Incoming?>(null)
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.incoming()?.let { incoming=it }
+    }
 
     private val viewport by lazy { getSharedPreferences("viewport",MODE_PRIVATE) }
     private var nightMap = false
@@ -121,6 +129,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Power.adaptiveDisplay.value=getSharedPreferences("navigation",MODE_PRIVATE).getBoolean("adaptiveDisplay",false)
+        Power.keepOn.value=getSharedPreferences("navigation",MODE_PRIVATE).getBoolean("keepOn",true)
+        if(savedInstanceState==null) incoming=intent.incoming()
         Power.saver.value=getSharedPreferences("navigation",MODE_PRIVATE).getBoolean("power",false)
         Coverage.current = tiles.read()
         enableEdgeToEdge()
@@ -182,11 +192,24 @@ class MainActivity : ComponentActivity() {
         val places = remember { Places(this) }
         val library = remember { Library(this) }
         var showLibrary by rememberSaveable { mutableStateOf(false) }
-        var showRegions by rememberSaveable { mutableStateOf(!viewport.contains("opened") && RideService.active.value==null) }
+        var showRegions by rememberSaveable { mutableStateOf(false) }
+        var welcome by rememberSaveable { mutableStateOf(!viewport.contains("opened") && RideService.active.value==null &&
+            Coverage.current.tiles.isEmpty() && !Coverage.current.legacy && incoming==null) }
+        var searchText by remember { mutableStateOf("") }
+        var showSettings by rememberSaveable { mutableStateOf(false) }
+        var loopPlan by rememberSaveable { mutableStateOf(LoopPlan()) }
+        var showLoop by rememberSaveable { mutableStateOf(false) }
+        var loopError by remember { mutableStateOf<String?>(null) }
+        var looping by remember { mutableStateOf<Job?>(null) }
+        val scope=rememberCoroutineScope()
+        val downloadState by Downloads.state.collectAsState()
+        val downloadRevision by Downloads.revision.collectAsState()
+        val downloadResult by Downloads.result.collectAsState()
         var favorites by remember { mutableStateOf(places.load()) }
         var editing by rememberSaveable { mutableStateOf<Place?>(null) }
         var profile by rememberSaveable { mutableStateOf(library.defaultProfile) }
         val preferences = library.preferences
+        LaunchedEffect(preferences.bike) { Pace.load(this@MainActivity,preferences.bike) }
         var showProfile by rememberSaveable { mutableStateOf(false) }
         var mark by rememberSaveable { mutableStateOf<Mark?>(null) }
         androidx.activity.compose.BackHandler(enabled = mark != null) { mark=null }
@@ -203,6 +226,8 @@ class MainActivity : ComponentActivity() {
                 previousChoice?.takeIf { options[it]?.differsFrom(route)==true } ?: options.bestAlternative(profile)
         }
         val alternative = other?.let { options[it] }
+        var colorBy by remember { mutableStateOf(RouteColors.TRAFFIC) }
+        val strands = remember(route,colorBy) { route?.strands(colorBy).orEmpty() }
         val learning=remember { Learning(this) }
         var editor by remember(route) { mutableStateOf<Editor?>(null) }
         var review by remember { mutableStateOf<Review?>(null) }
@@ -256,6 +281,9 @@ class MainActivity : ComponentActivity() {
             map?.easeCamera(CameraUpdateFactory.newLatLngZoom(place.position.latLng(),16.0))
         }
         var hub by rememberSaveable { mutableStateOf(false) }
+        var hubPage by rememberSaveable { mutableIntStateOf(0) }
+        var blocked by remember { mutableStateOf(false) }
+        LaunchedEffect(blocked) { if(blocked) { kotlinx.coroutines.delay(15_000);blocked=false } }
         var preview by remember { mutableStateOf<Tour?>(null) }
         val recording by Recorder.active.collectAsState()
         val saving by Power.saver.collectAsState()
@@ -272,7 +300,9 @@ class MainActivity : ComponentActivity() {
                 following=true
             }
         }
-        AdaptiveDisplay(window,visibleMap && adaptive && liveRide!=null && liveRide?.paused==false && liveRide?.guidance?.arrived==false,
+        val keepOn by Power.keepOn.collectAsState()
+        val awake=visibleMap && liveRide!=null && liveRide?.paused==false && liveRide?.guidance?.arrived==false
+        AdaptiveDisplay(window,awake && keepOn,awake && adaptive,
             following && !hub && !rideMenu && search==null && ridePoint==null && offer==null &&
                 liveRide?.let(Power::canDim)==true,touches)
         fun finishSimulation() {
@@ -299,7 +329,9 @@ class MainActivity : ComponentActivity() {
         var north by remember { mutableStateOf(display.getBoolean("north",false)) }
         var lighting by remember { mutableStateOf(Lighting.valueOf(display.getString("light","AUTO")!!)) }
         var automatic by remember { mutableStateOf(false) }
-        val night = ride!=null && (lighting==Lighting.NIGHT || lighting==Lighting.AUTO && automatic)
+        val system = androidx.compose.foundation.isSystemInDarkTheme()
+        val night = lighting==Lighting.NIGHT || lighting==Lighting.AUTO && (if(ride!=null) automatic else system)
+        SideEffect { darkUi=night }
         LaunchedEffect(ride!=null,lighting) {
             while (ride!=null && lighting==Lighting.AUTO) {
                 val point = ride?.fix?.position ?: ride?.route?.points?.firstOrNull() ?: break
@@ -340,6 +372,8 @@ class MainActivity : ComponentActivity() {
             if (area == null) {
                 if (!downloading) { offer = null; resume = null }
                 use()
+            } else if (Downloads.state.value!=null) {
+                android.widget.Toast.makeText(this,"Karten werden noch geladen. Danach noch einmal versuchen.",android.widget.Toast.LENGTH_LONG).show()
             } else if (!downloading) {
                 showLibrary = false
                 resume = use
@@ -366,7 +400,7 @@ class MainActivity : ComponentActivity() {
             map?.addOnCameraIdleListener(idle)
             onDispose { map?.removeOnCameraIdleListener(idle) }
         }
-        val missing = center?.takeIf { ride==null && review==null }?.let { Coverage.current.missing(it) }
+        val missing = center?.takeIf { ride==null && review==null && downloadState==null && !welcome }?.let { Coverage.current.missing(it) }
         LaunchedEffect(missing, downloading, ride != null, following) {
             if (downloading || resume != null) return@LaunchedEffect
             if (missing == null) {
@@ -380,18 +414,18 @@ class MainActivity : ComponentActivity() {
         if (editStops && ride==null) StopEditor(stops,{ stops=ArrayList(it) },
             { editStops=false; search="Zwischenziel" },{ editStops=false; pickStop=true },{ editStops=false })
         liveRide?.let { active ->
-            if (rideMenu) MaterialTheme(colorScheme=if (night) darkColorScheme() else MaterialTheme.colorScheme) {
-                RideMenu(active,lighting,{ mode ->
-                    lighting=mode
-                    display.edit { putString("light",mode.name) }
-                },north,::toggleNorth,{ rideMenu=false; hub=true },{ rideMenu=false; search="Zwischenziel" },
-                    { rideMenu=false; rideChange(RideService.SKIP) },
-                    { rideMenu=false; rideChange(RideService.UNDO) },
-                    { rideMenu=false;startService(Intent(this,RideService::class.java).setAction(RideService.STOP)) },
-                    { rideMenu=false })
-            }
+            if (rideMenu) RideMenu(active,
+                add={ rideMenu=false; search="Zwischenziel" },
+                nearby={ rideMenu=false; hubPage=1; hub=true },
+                skip={ rideMenu=false; rideChange(RideService.SKIP) },
+                undo={ rideMenu=false; blocked=false; rideChange(RideService.UNDO) },
+                tours={ rideMenu=false; hubPage=0; hub=true },
+                settings={ rideMenu=false; showSettings=true },
+                voice={ rideMenu=false; openVoiceSettings() },
+                stop={ rideMenu=false;startService(Intent(this,RideService::class.java).setAction(RideService.STOP)) },
+                close={ rideMenu=false })
             ridePoint?.let { point ->
-                MaterialTheme(colorScheme=if (night) darkColorScheme() else MaterialTheme.colorScheme) {
+                run {
                 AlertDialog(onDismissRequest={ridePoint=null},title={Text("Route ändern")},
                     text={Text("Diese Stelle als Nächstes anfahren oder für diese Fahrt 30 m rund um die Stelle sperren?")},
                     confirmButton={
@@ -404,6 +438,7 @@ class MainActivity : ComponentActivity() {
                         TextButton(onClick={ridePoint=null}) { Text("Abbrechen") }
                         TextButton(onClick={
                             ridePoint=null
+                            blocked=true
                             rideChange(RideService.AVOID,Place(point,"Umleitung"))
                         }) { Text("Meiden") }
                     })
@@ -514,7 +549,7 @@ class MainActivity : ComponentActivity() {
                 if(stop && (end!=null || ride!=null)) addStop(place) else destination(place)
             }
         }
-        if(hub) MaterialTheme(colorScheme=if(night) darkColorScheme() else MaterialTheme.colorScheme) {
+        if(hub) {
             val target = map?.cameraPosition?.target
             val origin = ride?.fix?.position ?: target?.let { Position(it.longitude,it.latitude) } ?: Position(10.0,49.0)
             TourHub(ride?.route ?: route,ride,origin,addresses,{ type,nearest ->
@@ -525,8 +560,49 @@ class MainActivity : ComponentActivity() {
             },{hub=false},
                 preview={ tour -> hub=false; pin=null; preview=tour; error=null },
                 canStop=end!=null || ride!=null,
-                locate={ place -> hub=false;showPlace(place) },
+                locate={ place -> hub=false;showPlace(place) }, start=hubPage,
                 select=::usePoint)
+        }
+        fun findLoop(plan:LoopPlan) {
+            val from=start ?: return
+            loopPlan=plan
+            loopError=null
+            looping?.cancel()
+            looping=scope.launch {
+                try {
+                    val found=withContext(Dispatchers.Default) {
+                        Loops.find(dataDirectory(),from,plan.kilometers*1000,profile,preferences,plan.heading,plan.seed) { ensureActive() }
+                    }
+                    if(found==null) { loopError="Keine Rundtour gefunden. Andere Länge oder Richtung wählen oder mehr Karten laden."; showLoop=true }
+                    else { showLoop=false; change(from,from,startLabel,"Rundtour",found.via) }
+                } finally { looping=null }
+            }
+        }
+        if(showLoop) LoopDialog(loopPlan,start?.let { startLabel ?: "Kartenpunkt" },looping!=null,loopError,
+            locate={ p -> if(!p.covered) showLoop=false; requireMap(p) { change(p,null,"Mein Standort",null); showLoop=true } },
+            change={ loopPlan=it;loopError=null },
+            dismiss={ looping?.cancel(); showLoop=false }) { findLoop(loopPlan.copy(seed=0)) }
+        if(showSettings) SettingsScreen(library,lighting,{ mode ->
+            lighting=mode
+            display.edit { putString("light",mode.name) }
+        },north,::toggleNorth,ride!=null,restored={ showSettings=false; recreate() }) { showSettings=false }
+        LaunchedEffect(incoming,map!=null,towns!=null) {
+            val item=incoming ?: return@LaunchedEffect
+            if(map==null || towns==null) return@LaunchedEffect
+            incoming=null
+            showLibrary=false; showRegions=false; hub=false; showSettings=false; welcome=false
+            when(item) {
+                is Incoming.Point -> if(ride!=null) showPlace(item.place) else { preview=null; destination(item.place) }
+                is Incoming.Search -> { searchText=item.text; search=if(ride!=null) "Zwischenziel" else "Ziel" }
+                is Incoming.Track -> {
+                    val tour=withContext(Dispatchers.IO) { runCatching {
+                        Gpx.read(checkNotNull(contentResolver.openInputStream(item.uri))).also { TourStore(noBackupFilesDir).save(it) }
+                    }.onFailure { Log.w("Biker","GPX nicht lesbar",it) }.getOrNull() }
+                    if(tour==null) android.widget.Toast.makeText(this@MainActivity,"Das ist keine lesbare GPX-Datei.",android.widget.Toast.LENGTH_LONG).show()
+                    else if(ride!=null) android.widget.Toast.makeText(this@MainActivity,"GPX unter „Touren“ gespeichert.",android.widget.Toast.LENGTH_LONG).show()
+                    else { pin=null; error=null; preview=tour }
+                }
+            }
         }
         fun shortcut(slot: Shortcut) {
             val place = library.shortcuts[slot]
@@ -545,10 +621,29 @@ class MainActivity : ComponentActivity() {
                 map.moveCamera(CameraUpdateFactory.newLatLngZoom(point.latLng(),point.availableZoom(12.5)))
                 center=point
                 dismissed=null
-                offer=Coverage.current.missing(point)
+                offer=if(Downloads.state.value==null) Coverage.current.missing(point) else null
             }
         }
+        // Show new areas as soon as they are ready, wherever the download was started.
+        LaunchedEffect(downloadRevision) { if(downloadRevision>0) map?.let { reload(it) } }
+        LaunchedEffect(downloadResult) {
+            val outcome=downloadResult ?: return@LaunchedEffect
+            if(outcome.failed.isNotEmpty()) android.widget.Toast.makeText(this@MainActivity,
+                "${outcome.failed.size} Gebiete fehlen noch. Verbindung und Speicher prüfen.",android.widget.Toast.LENGTH_LONG).show()
+            val zoom=readyMap?.cameraPosition?.zoom ?: viewport.getFloat("zoom",4f).toDouble()
+            if(ride==null && start==null && end==null && zoom<9.0) outcome.loaded.firstOrNull()?.let { pendingMap=it.position }
+        }
+        if(welcome && map!=null) Welcome(towns,load={ place ->
+            viewport.edit { putBoolean("opened",true) }
+            welcome=false
+            pendingMap=place.position
+            Downloads.start(this,Coverage.current.catalogPlan(place.surroundings()).map { it.first })
+        },browse={ showRegions=true }) {
+            viewport.edit { putBoolean("opened",true) }
+            welcome=false
+        }
         fun closeCatalog() {
+            if(Downloads.state.value!=null || Coverage.current.tiles.isNotEmpty()) welcome=false
             viewport.edit { putBoolean("opened",true) }
             showRegions=false
             if(catalogDirty) {
@@ -595,12 +690,13 @@ class MainActivity : ComponentActivity() {
             val candidates = if (slot != null) listOfNotNull(
                 start?.let { Place(it, startLabel ?: "Start") },
                 end?.let { Place(it, endLabel ?: "Ziel") }) + favorites else favorites
-            AddressSearch(field, addresses, towns, candidates.distinctBy { it.position }, library, slot,
+            AddressSearch(field, searchText, addresses, towns, candidates.distinctBy { it.position }, library, slot,
                 near=map?.cameraPosition?.target?.let { Position(it.longitude,it.latitude) },
                 preview = if(field=="Ziel" && ride==null) { place -> search=null; showPlace(place) } else null,
                 extend = { showRegions=true },
-                dismiss = { search = null }) { address ->
+                dismiss = { search = null; searchText="" }) { address ->
                 search = null
+                searchText=""
                 requireMap(address.position) {
                     when {
                     slot != null -> {
@@ -621,11 +717,6 @@ class MainActivity : ComponentActivity() {
             remove={ tile ->
                 if(tile!=null) tiles.remove(tile) else legacy.folder.deleteRecursively()
                 updateCatalog()
-            },
-            install={ area,progress ->
-                try {
-                    tiles.install(listOf(area),progress)
-                } finally { updateCatalog() }
             })
         SideEffect {
             select = { point ->
@@ -657,18 +748,24 @@ class MainActivity : ComponentActivity() {
         }
         val gaps = if (preview!=null) trackGaps else remember(route,start,end,stops,addresses,busy,error) {
             when {
-                route != null -> Coverage.current.routeMaps(route.points,false)
+                route != null -> Coverage.current.routeMaps(route.points,false).let { own ->
+                    own+Coverage.current.hiddenGaps(listOf(start!!)+stops.map { it.position }+end!!,route.meters)
+                        .filter { gap -> own.none { it.square==gap.square } }
+                }
                 !busy && error != null && start != null && end != null ->
                     Coverage.current.routeMaps(listOf(start!!)+stops.map { it.position }+end!!,true)
                 else -> emptyList()
             }
         }
+        // A square without data may hide a shorter way, which only a new calculation finds.
+        val hidden = remember(gaps,route) { route!=null && gaps.any { gap -> gap.needsRoads && route.points.none { Square.at(it)==gap.square } } }
         if (batchOpen && gaps.isNotEmpty()) {
             fun finishBatch() {
                 batchOpen = false
                 downloading = false
                 readyMap?.let { reload(it) }
-                if (route == null) retry++
+                if(hidden) options=emptyMap()
+                if (route == null || hidden) retry++
             }
             RouteDownload(gaps, route == null && preview==null, towns, { finishBatch() }) { areas, progress ->
                 downloading = true
@@ -786,7 +883,7 @@ class MainActivity : ComponentActivity() {
         }
         // Reloading the style after a download must preserve the user's viewport.
         var framed by remember(start,end,route,alternative,preview,current!=null,checking) { mutableStateOf(false) }
-        LaunchedEffect(map, loadedStyle, preferences, stops, preview, pin, current?.visited, current?.preferences, displayed, alternative, start, end, current != null, checking, edit, edit?.first, selected, edit?.details) {
+        LaunchedEffect(map, loadedStyle, preferences, stops, preview, pin, current?.visited, current?.preferences, displayed, strands, alternative, start, end, current != null, checking, edit, edit?.first, selected, edit?.details) {
             if (map == null) return@LaunchedEffect
             val features = mutableListOf<Feature>()
             fun add(key: String, geometry: org.maplibre.geojson.Geometry) {
@@ -826,13 +923,18 @@ class MainActivity : ComponentActivity() {
                 preferences.preferred.forEach { add("preferred",it.point()) }
                 preferences.avoided.forEach { add("avoided",it.point()) }
             }
+            if(current==null && edit==null) for(strand in strands) features+=Feature.fromGeometry(
+                LineString.fromLngLats(route!!.points.subList(strand.from,strand.to+1).map(Position::point))).apply {
+                addStringProperty("k","feel")
+                addStringProperty("color",strand.color)
+            }
             if (current == null) alternative?.let {
                 add("alternative", LineString.fromLngLats(it.points.map(Position::point)))
             }
             displayed?.let { add("route", LineString.fromLngLats(it.points.map(Position::point))) }
             if (current == null) start?.let { add("start", it.point()) }
             current?.preferences?.blocked?.forEach { add("avoided",it.point()) }
-            (current?.remainingStops() ?: stops).forEachIndexed { i, place ->
+            (current?.remainingStops() ?: stops).filter { it.name!=ROUTE_POINT }.forEachIndexed { i, place ->
                 features += Feature.fromGeometry(place.position.point()).apply {
                     addStringProperty("k","stop")
                     addStringProperty("n",(i+1).toString())
@@ -885,10 +987,10 @@ class MainActivity : ComponentActivity() {
                 isAppearanceLightNavigationBars=!night
             }
         }
-        Column(Modifier.fillMaxSize().background(if(night) Color(0xff10212a) else Color.White)
-            .systemBarsPadding().clipToBounds(),verticalArrangement=Arrangement.spacedBy((-20).dp)) {
-            if(current!=null) Box(Modifier.padding(bottom=20.dp).switchDisplay(::toggleComputer)) { Maneuver(current,night) }
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+        val screen=androidx.compose.ui.platform.LocalConfiguration.current
+        val wide=screen.screenWidthDp>=560 && screen.screenWidthDp>screen.screenHeightDp
+        val mapArea:@Composable (Modifier)->Unit = { area ->
+            BoxWithConstraints(area.clipToBounds()) {
                 AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
                 if(map!=null && edit!=null && current==null) EditOverlay(map,edit) { target,index ->
                     if(target==start || target==end || stops.any { it.position==target }) edit.hint="Punkt bereits gewählt"
@@ -913,7 +1015,7 @@ class MainActivity : ComponentActivity() {
                     PoiOverlay(map,addresses,overlay,offer==null && pin==null && maxHeight>230.dp,::showCategory) {
                         if(offer==null) pin=it
                     }
-                if(current==null && edit==null && checking==null) MapTools({ if(!downloading) showRegions=true },{showLibrary=true},{hub=true},
+                if(current==null && edit==null && checking==null) MapTools({ if(!downloading) showRegions=true },{showLibrary=true},{hubPage=0;hub=true},{showSettings=true},
                     mark==null && !pickStop && preview==null, liveLabel)
                 else if(liveLabel!=null) Button(onClick={hub=true},modifier=Modifier.padding(12.dp),
                     colors=ButtonDefaults.buttonColors(containerColor=Color(0xff982e39))) { Text(liveLabel) }
@@ -974,6 +1076,7 @@ class MainActivity : ComponentActivity() {
                         TilePrompt(area, towns, Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                             .padding(horizontal = 10.dp, vertical = 44.dp),
                             dismiss = {
+                                if(downloading) Downloads.cancel(this@MainActivity)
                                 dismissed = area.id
                                 offer = null
                                 resume = null
@@ -981,7 +1084,8 @@ class MainActivity : ComponentActivity() {
                             }) { progress ->
                             downloading = true
                             try {
-                                tiles.install(listOf(area), progress)
+                                Downloads.fetch(this@MainActivity,Place((center ?: area.tile.center).takeIf { Coverage.current.missing(it)?.id==area.id }
+                                    ?: area.tile.center,towns?.label(area.tile).orEmpty().ifBlank { area.title }),progress)
                                 readyMap?.let { reload(it) }
                                 val action = resume
                                 if(action==null && current==null && located?.let { center?.distance(it) }?.let { it<10 }==true) {
@@ -1018,14 +1122,35 @@ class MainActivity : ComponentActivity() {
                                 val block=current.route.blockAhead(current.fix,current.fraction)
                                 if(block==null) android.widget.Toast.makeText(this@MainActivity,
                                     "Keine geeignete Stelle voraus. Sperre per langem Druck setzen.",android.widget.Toast.LENGTH_LONG).show()
-                                else rideChange(RideService.AVOID,Place(block,"Sperre"))
+                                else { blocked=true; rideChange(RideService.AVOID,Place(block,"Sperre")) }
+                            }
+                        }
+                    }
+                    if(blocked && current.preferences.blocked.isNotEmpty()) Surface(Modifier.align(Alignment.BottomCenter).padding(bottom=48.dp),
+                        shape=RoundedCornerShape(18.dp),color=bikerColors.inverseSurface,contentColor=bikerColors.inverseOnSurface,shadowElevation=6.dp) {
+                        Row(Modifier.padding(start=16.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Text("Stelle gesperrt",fontSize=16.sp)
+                            TextButton(onClick={ blocked=false; rideChange(RideService.UNDO) },enabled=!current.updating) {
+                                Text("Rückgängig",fontSize=16.sp,color=bikerColors.inversePrimary)
                             }
                         }
                     }
                 }
+                downloadState?.takeIf { current==null }?.let { state ->
+                    Surface(onClick={showRegions=true},modifier=Modifier.align(Alignment.TopCenter).padding(top=72.dp),
+                        shape=RoundedCornerShape(18.dp),color=bikerColors.surface,contentColor=bikerColors.onSurface,shadowElevation=5.dp) {
+                        Row(Modifier.padding(horizontal=14.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,
+                            horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+                            CircularProgressIndicator({ (state.done+.3f)/state.total },Modifier.size(18.dp),strokeWidth=3.dp)
+                            Text("Karten ${state.done+1}/${state.total}",fontSize=14.sp)
+                        }
+                    }
+                }
             }
-            Surface(shape=RoundedCornerShape(topStart=26.dp,topEnd=26.dp),
-                modifier=if(current!=null) Modifier.switchDisplay(::toggleComputer) else Modifier,color = if(night) Color(0xff10212a) else Color.White,
+        }
+        val sheet:@Composable (Modifier)->Unit = { area ->
+            Surface(shape=if(wide) RoundedCornerShape(0.dp) else RoundedCornerShape(topStart=26.dp,topEnd=26.dp),
+                modifier=if(current!=null) area.switchDisplay(::toggleComputer) else area,color = if(night) Color(0xff10212a) else Color.White,
                 contentColor = if(night) Color(0xffedf6ff) else ink, shadowElevation = 10.dp) {
                 if (current != null) {
                     fun recenter() {
@@ -1090,13 +1215,13 @@ class MainActivity : ComponentActivity() {
                         TextButton(onClick={ mark=null; pickStop=false }) { Text("Abbrechen") }
                     }
                 }
-                else Column(Modifier.fillMaxWidth().heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.62f).dp)
+                else Column(Modifier.fillMaxWidth().heightIn(max = (screen.screenHeightDp * (if(wide) 1f else 0.62f)).dp)
                     .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom=10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val trip = route
                     var collapsed by remember(start,end,trip!=null,error) { mutableStateOf(false) }
                     val heading = when {
-                        trip != null -> "${tourDistance(trip.meters.toDouble())} · ${(trip.seconds / 60.0).roundToInt().coerceAtLeast(1)} Min."
+                        trip != null -> "${tourDistance(trip.meters.toDouble())} · ${durationText(trip.minutes)}"
                         busy -> "Berechne …"
                         error != null -> "Route prüfen"
                         start==null && end==null -> "Wohin?"
@@ -1117,33 +1242,39 @@ class MainActivity : ComponentActivity() {
                             contentPadding = PaddingValues(horizontal = 13.dp)) {
                             Glyph(Symbol.Nav,17.dp)
                             Text(" Losfahren")
-                        } else if(!collapsed) ProfileButton(profile,null) { showProfile=true }
+                        } else if(!collapsed) ProfileButton(profile,preferences.bike,null) { showProfile=true }
                     }
                     if(trip!=null && gaps.isNotEmpty()) {
                         TextButton(onClick={batchOpen=true},enabled=!downloading,modifier=Modifier.fillMaxWidth()) {
                             Glyph(Symbol.Import,18.dp)
-                            Text("  Offline-Lücken schließen (${gaps.size})")
+                            Text(if(hidden) "  Vielleicht geht es kürzer · Daten laden (${gaps.size})" else "  Offline-Lücken schließen (${gaps.size})")
                         }
                     }
                     if(collapsed) return@Column
                     if(start==null && end==null) {
-                        Departure(library,{ search=it },::shortcut,{ showLibrary=true },::destination)
+                        Departure(library,{ search=it },::shortcut,{ showLibrary=true },{ loopError=null;showLoop=true },::destination)
                         return@Column
                     }
-                    if(trip!=null) ProfileButton(profile,trip) { showProfile=true }
+                    if(trip!=null) {
+                        ProfileCards(profile,options,comparing) { choice ->
+                            if(choice!=profile) { previousChoice=profile; profile=choice }
+                        }
+                        RouteBar(trip,strands,colorBy) { colorBy=it }
+                        ProfileButton(profile,preferences.bike,trip) { showProfile=true }
+                    }
                     if(start==null && end!=null && search==null && offer==null && !showRegions && !showLibrary) key(end) {
                         LaunchedEffect(Unit) { autoOrigin=false }
                         CurrentPosition(automatic=autoOrigin) { p -> requireMap(p) { change(p,end,"Mein Standort",endLabel) } }
                     }
                     val from = favorites.find { it.position == start }
                     val to = favorites.find { it.position == end }
-                    Surface(shape=RoundedCornerShape(18.dp),color=Color(0xfff0f5f3)) {
+                    Surface(shape=RoundedCornerShape(18.dp),color=bikerColors.surfaceContainer) {
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 AddressField("Start", startLabel, green, from != null,
                                     { start?.let { editing = from ?: Place(it, startLabel.orEmpty()) } }) { search = "Start" }
                                 HorizontalDivider(Modifier.padding(start=44.dp,end=12.dp))
-                                AddressField("Ziel", endLabel, Color(0xffba382b), to != null,
+                                AddressField("Ziel", endLabel, if(night) Color(0xffff8f80) else Color(0xffba382b), to != null,
                                     { end?.let { editing = to ?: Place(it, endLabel.orEmpty()) } }) { search = "Ziel" }
                             }
                             if(start!=null && end!=null) IconButton(
@@ -1153,12 +1284,19 @@ class MainActivity : ComponentActivity() {
                     }
                     if (end!=null && stops.isNotEmpty()) TextButton(onClick={editStops=true},modifier=Modifier.fillMaxWidth(),
                         contentPadding=PaddingValues(horizontal=10.dp,vertical=0.dp)) {
-                        Text("◆ ${stops.size} · ${stops.joinToString(" → ") { it.name }}   ›",
+                        val named=stops.filter { it.name!=ROUTE_POINT }
+                        Text(if(named.isEmpty()) "◆ ${stops.size} Formpunkte   ›" else "◆ ${named.size} · ${named.joinToString(" → ") { it.name }}   ›",
                             maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (end!=null && stops.isEmpty()) TextButton(onClick={ editStops=true }) { Text("+ Zwischenziel") }
+                        if(start!=null && start==end) {
+                            ActionPill(Symbol.Loop,if(looping!=null) "Suche …" else "Andere Rundtour") {
+                                if(looping==null) findLoop(loopPlan.copy(seed=loopPlan.seed+1))
+                            }
+                            ActionPill(Symbol.Settings,"Länge und Richtung") { loopError=null;showLoop=true }
+                        } else if(start!=null && end==null) ActionPill(Symbol.Loop,"Rundtour ab hier") { loopError=null;showLoop=true }
                         if (trip==null) for (slot in Shortcut.entries) {
                             ActionPill(if(slot==Shortcut.HOME) Symbol.Home else Symbol.Work,slot.title,slot in library.shortcuts) { shortcut(slot) }
                         }
@@ -1184,7 +1322,8 @@ class MainActivity : ComponentActivity() {
                             Text("Fehlende Routingdaten laden (${gaps.size})")
                         }
                     } else if(hint==null && other!=null && trip!=null && alternative!=null) {
-                        AlternativeCard(profile,trip,other,alternative,::swapRoute)
+                        Text("${other.title}: ${alternative.changesFrom(trip,other,profile)}",fontSize=13.sp,lineHeight=18.sp,
+                            color=bikerColors.onSurfaceVariant)
                     } else Text(hint.orEmpty(),fontSize=13.sp,lineHeight=18.sp,
                         color=if(error!=null) bikerColors.error else bikerColors.onSurfaceVariant)
                     if(start!=null || end!=null || error!=null) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.SpaceBetween) {
@@ -1201,6 +1340,21 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+        val frame=Modifier.fillMaxSize().background(bikerColors.surface).systemBarsPadding().clipToBounds()
+        if(wide) Row(frame) {
+            Column(Modifier.width(if(screen.screenWidthDp>=720) 360.dp else 300.dp).fillMaxHeight()) {
+                if(current!=null) {
+                    Box(Modifier.switchDisplay(::toggleComputer)) { Maneuver(current,night) }
+                    Spacer(Modifier.weight(1f))
+                }
+                sheet(Modifier.fillMaxWidth())
+            }
+            mapArea(Modifier.weight(1f).fillMaxHeight())
+        } else Column(frame,verticalArrangement=Arrangement.spacedBy((-20).dp)) {
+            if(current!=null) Box(Modifier.padding(bottom=20.dp).switchDisplay(::toggleComputer)) { Maneuver(current,night) }
+            mapArea(Modifier.weight(1f).fillMaxWidth())
+            sheet(Modifier.fillMaxWidth())
         }
     }
 

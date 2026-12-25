@@ -15,6 +15,13 @@ import kotlinx.coroutines.*
 
 @Composable
 internal fun RunSimulation(sim:Simulation,visible:Boolean,plan:(Ride)->Route) {
+    val context=androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(sim,sim.ride.route) {
+        val route=sim.ride.route
+        sim.names=withContext(Dispatchers.IO) {
+            runCatching { StreetNames(java.io.File(context.noBackupFilesDir,"tiles")).forTurns(route) }.getOrDefault(emptyMap())
+        }
+    }
     LaunchedEffect(sim,visible,sim.paused,sim.rate,sim.menu) {
         if (!visible || sim.paused || sim.menu) return@LaunchedEffect
         while(isActive && !sim.paused && !sim.ride.guidance.arrived) {
