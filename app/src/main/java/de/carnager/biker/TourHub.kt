@@ -21,6 +21,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import kotlin.math.cos
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -40,6 +49,38 @@ fun Tour.stats(): String = buildList {
     }
 }.joinToString(" · ")
 
+// What a list needs to know about a tour, without keeping every point in memory.
+private class TourCard(val title:String,val stats:String,val shape:List<Offset>)
+private fun Tour.card():TourCard {
+    if(points.isEmpty()) return TourCard(title,"Ohne aufgezeichnete Strecke",emptyList())
+    val step=(points.size/70).coerceAtLeast(1)
+    val some=points.filterIndexed { i,_ -> i%step==0 || i==points.lastIndex }
+    val squeeze=cos(Math.toRadians(some.first().lat))
+    val left=some.minOf { it.lon }
+    val top=some.maxOf { it.lat }
+    val size=maxOf((some.maxOf { it.lon }-left)*squeeze,top-some.minOf { it.lat },1e-6)
+    val dx=(1-(some.maxOf { it.lon }-left)*squeeze/size)/2
+    val dy=(1-(top-some.minOf { it.lat })/size)/2
+    val day=segments.firstOrNull()?.firstOrNull()?.time?.takeIf { it>0 }?.let {
+        java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("d. MMM yyyy",Locale.GERMANY))
+    }?.takeUnless { title.startsWith("Tour ") }
+    return TourCard(title,listOfNotNull(day,stats()).joinToString(" · "),
+        some.map { Offset(((it.lon-left)*squeeze/size+dx).toFloat(),((top-it.lat)/size+dy).toFloat()) })
+}
+
+@Composable
+private fun Sketch(shape:List<Offset>) {
+    val tint=accent
+    Surface(Modifier.size(58.dp),shape=RoundedCornerShape(14.dp),color=bikerColors.secondaryContainer) {
+        Canvas(Modifier.padding(9.dp).fillMaxSize()) {
+            if(shape.size<2) return@Canvas
+            val path=Path()
+            shape.forEachIndexed { i,p -> if(i==0) path.moveTo(p.x*size.width,p.y*size.height) else path.lineTo(p.x*size.width,p.y*size.height) }
+            drawPath(path,tint,style=Stroke(2.4.dp.toPx(),cap=StrokeCap.Round,join=StrokeJoin.Round))
+        }
+    }
+}
+
 @Composable
 fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>, overlay:(String,Position)->Unit, close: ()->Unit,
             preview: (Tour)->Unit, canStop: Boolean, locate: (Place)->Unit, start: Int = 0, select: (Place,Boolean)->Unit) {
@@ -52,6 +93,7 @@ fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>,
     var selected by rememberSaveable { mutableStateOf<File?>(null) }
     var detail by remember { mutableStateOf<Tour?>(null) }
     var remove by remember { mutableStateOf<File?>(null) }
+    val cards=remember { mutableStateMapOf<File,TourCard?>() }
     var status by remember { mutableStateOf("") }
     val scope=rememberCoroutineScope()
     fun work(task: suspend ()->Unit) {
@@ -107,80 +149,88 @@ fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>,
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         recorder(Recorder.START)
     }
-    Dialog(close,properties=DialogProperties(usePlatformDefaultWidth=false)) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.systemBarsPadding()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Text("Touren",Modifier.weight(1f),style=MaterialTheme.typography.headlineSmall,fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
-                    TextButton(onClick=close) { Text("Schließen") }
-                }
-                PrimaryTabRow(selectedTabIndex=page) {
-                    listOf("Touren & GPX","In der Nähe").forEachIndexed { i,title ->
-                        Tab(selected=page==i,onClick={page=i},text={Text(title)})
-                    }
-                }
-                if(page==1) {
-                    Nearby(origin,index,ride,canStop,locate,select,overlay)
-                } else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                    item {
-                        Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),
-                            color=forest,contentColor=androidx.compose.ui.graphics.Color.White) {
-                            Box {
-                                Hills()
-                                Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                                    val state=recording
-                                    if(state==null) {
-                                        Text("GPS-Aufzeichnung",style=MaterialTheme.typography.titleLarge)
-                                        Text("Auch ohne Navigation. Deine Tour bleibt auf diesem Gerät.",Modifier.fillMaxWidth(.72f),fontSize=14.sp,lineHeight=19.sp)
-                                        Button(colors=ButtonDefaults.buttonColors(containerColor=lime,contentColor=forest),onClick={
-                                            permission.launch(buildList {
-                                                add(Manifest.permission.ACCESS_COARSE_LOCATION)
-                                                add(Manifest.permission.ACCESS_FINE_LOCATION)
-                                                if(Build.VERSION.SDK_INT>=33) add(Manifest.permission.POST_NOTIFICATIONS)
-                                            }.toTypedArray())
-                                        }) { Text("Aufnahme starten") }
-                                    } else {
-                                        Text(if(state.paused) "Pausiert" else if(state.position==null) "Warte auf GPS" else "Aufnahme läuft")
-                                        Text("${tourDistance(state.meters)} · ${duration(state.seconds)}",style=MaterialTheme.typography.titleLarge)
-                                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                            Button(colors=ButtonDefaults.buttonColors(containerColor=lime,contentColor=forest),onClick={recorder(Recorder.TOGGLE)}) { Text(if(state.paused) "Weiter" else "Pause") }
-                                            Button(colors=ButtonDefaults.buttonColors(containerColor=forest,contentColor=lime),onClick={recorder(Recorder.END)}) { Text("Beenden") }
-                                        }
-                                    }
+    Page("Touren",close) {
+        PrimaryTabRow(selectedTabIndex=page,containerColor=bikerColors.surface) {
+            listOf("Touren & GPX","In der Nähe").forEachIndexed { i,title ->
+                Tab(selected=page==i,onClick={page=i},text={Text(title)})
+            }
+        }
+        if(page==1) {
+            Nearby(origin,index,ride,canStop,locate,select,overlay)
+        } else LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            item {
+                Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),
+                    color=forest,contentColor=androidx.compose.ui.graphics.Color.White) {
+                    Box {
+                        Hills()
+                        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                            val state=recording
+                            if(state==null) {
+                                Text("GPS-Aufzeichnung",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+                                Text("Auch ohne Navigation. Deine Tour bleibt auf diesem Gerät.",Modifier.fillMaxWidth(.72f),fontSize=14.sp,lineHeight=19.sp)
+                                Button(colors=ButtonDefaults.buttonColors(containerColor=lime,contentColor=forest),onClick={
+                                    permission.launch(buildList {
+                                        add(Manifest.permission.ACCESS_COARSE_LOCATION)
+                                        add(Manifest.permission.ACCESS_FINE_LOCATION)
+                                        if(Build.VERSION.SDK_INT>=33) add(Manifest.permission.POST_NOTIFICATIONS)
+                                    }.toTypedArray())
+                                }) { Text("Aufnahme starten") }
+                            } else {
+                                Text(if(state.paused) "Pausiert" else if(state.position==null) "Warte auf GPS" else "Aufnahme läuft")
+                                Text("${tourDistance(state.meters)} · ${duration(state.seconds)}",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    Button(colors=ButtonDefaults.buttonColors(containerColor=lime,contentColor=forest),onClick={recorder(Recorder.TOGGLE)}) { Text(if(state.paused) "Weiter" else "Pause") }
+                                    Button(colors=ButtonDefaults.buttonColors(containerColor=forest,contentColor=lime),onClick={recorder(Recorder.END)}) { Text("Beenden") }
                                 }
                             }
                         }
                     }
-                    item {
-                        HorizontalDivider()
-                        FilledTonalButton(modifier=Modifier.fillMaxWidth().padding(top=14.dp),onClick={importer.launch(arrayOf("*/*"))}) { Glyph(Symbol.Import); Text("  GPX importieren") }
-                        if(route!=null) TextButton(onClick={exportFile=null; export.launch("Biker-Route.gpx")}) {
-                            Text("Aktuelle Strecke als GPX speichern")
-                        }
-                        if(status.isNotEmpty()) Text(status)
-                        Text("Gespeicherte Touren",Modifier.padding(top=16.dp,bottom=4.dp),style=MaterialTheme.typography.titleMedium)
-                        if(files.isEmpty()) Text("Hier erscheinen Aufnahmen und importierte Tracks.",fontSize=14.sp)
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    FilledTonalButton(onClick={importer.launch(arrayOf("*/*"))},modifier=Modifier.weight(1f).heightIn(min=48.dp)) {
+                        Glyph(Symbol.Import,19.dp); Spacer(Modifier.width(8.dp)); Text("GPX öffnen",maxLines=1)
                     }
-                    items(files,key={it.name}) { file ->
-                        var title by remember(file) { mutableStateOf("Tour") }
-                        LaunchedEffect(file) { title=withContext(Dispatchers.IO) {
-                            runCatching { file.bufferedReader().use { it.readLine() } }.getOrNull() ?: "Tour"
-                        } }
-                        OutlinedCard(onClick={selected=if(selected==file) null else file},modifier=Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text(title,style=MaterialTheme.typography.titleMedium)
-                                if(selected==file) {
-                                    detail?.let { tour ->
-                                        Text(tour.stats(),fontSize=14.sp)
-                                        Row {
-                                            if(ride==null && tour.segments.any { it.size>=2 })
-                                                TextButton(onClick={preview(tour)}) { Text("Karte") }
-                                            TextButton(onClick={exportFile=file; export.launch("Biker-Tour.gpx")}) { Text("GPX") }
-                                            TextButton(onClick={remove=file}) { Text("Löschen") }
-                                        }
-                                    } ?: Text("Lade Tour …")
-                                }
+                    if(route!=null) FilledTonalButton(onClick={exportFile=null; export.launch("Biker-Route.gpx")},modifier=Modifier.weight(1f).heightIn(min=48.dp),
+                        contentPadding=PaddingValues(horizontal=12.dp)) {
+                        Glyph(Symbol.Share,19.dp); Spacer(Modifier.width(8.dp)); Text("Route als GPX",maxLines=1)
+                    }
+                }
+                if(status.isNotEmpty()) Text(status,Modifier.padding(top=8.dp),fontSize=14.sp)
+                Heading("Gespeicherte Touren",Modifier.padding(top=18.dp))
+                if(files.isEmpty()) Text("Hier erscheinen Aufnahmen und importierte Tracks.",Modifier.padding(top=6.dp),
+                    fontSize=14.sp,color=bikerColors.onSurfaceVariant)
+            }
+            items(files,key={it.name}) { file ->
+                LaunchedEffect(file) {
+                    if(file !in cards) cards[file]=withContext(Dispatchers.IO) { runCatching { store.read(file).card() }.getOrNull() }
+                }
+                val card=cards[file]
+                val open=selected==file
+                Surface(onClick={selected=if(open) null else file},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),
+                    color=bikerColors.surfaceContainerLow,contentColor=bikerColors.onSurface) {
+                    Column(Modifier.padding(12.dp)) {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Sketch(card?.shape.orEmpty())
+                            Column(Modifier.weight(1f).padding(start=14.dp)) {
+                                Text(card?.title ?: if(file in cards) "Nicht lesbar" else "Lade Tour …",fontSize=16.sp,fontWeight=FontWeight.SemiBold,
+                                    maxLines=2,overflow=TextOverflow.Ellipsis)
+                                if(card!=null) Text(card.stats,fontSize=13.sp,lineHeight=17.sp,color=bikerColors.onSurfaceVariant)
                             }
+                            Glyph(if(open) Symbol.Up else Symbol.Down,18.dp,bikerColors.onSurfaceVariant)
+                        }
+                        if(open) Row(Modifier.fillMaxWidth().padding(top=10.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),
+                            verticalAlignment=Alignment.CenterVertically) {
+                            val tour=detail
+                            if(ride==null) Button(onClick={tour?.let(preview)},enabled=tour?.segments?.any { it.size>=2 }==true) {
+                                Glyph(Symbol.Map,18.dp); Spacer(Modifier.width(7.dp)); Text("Karte")
+                            }
+                            FilledTonalButton(onClick={exportFile=file; export.launch("Biker-Tour.gpx")},enabled=!card?.shape.isNullOrEmpty()) {
+                                Glyph(Symbol.Share,18.dp); Spacer(Modifier.width(7.dp)); Text("GPX")
+                            }
+                            Spacer(Modifier.weight(1f))
+                            IconAction(Symbol.Trash,"Tour löschen",bikerColors.onSurfaceVariant) { remove=file }
                         }
                     }
                 }
@@ -188,12 +238,10 @@ fun TourHub(route: Route?, ride: Ride?, origin: Position, index:Lazy<Addresses>,
         }
     }
     remove?.let { file ->
-        AlertDialog(onDismissRequest={remove=null},title={Text("Lokale Tour löschen?")},
-            confirmButton={TextButton(onClick={
-                if(!file.delete()) status="Löschen fehlgeschlagen."
-                selected=null; remove=null; revision++
-            }) { Text("Löschen") }},
-            dismissButton={TextButton(onClick={remove=null}) { Text("Abbrechen") }})
+        Confirm("Tour löschen?","${cards[file]?.title ?: "Diese Tour"} wird von diesem Gerät entfernt.","Löschen",{remove=null}) {
+            if(!file.delete()) status="Löschen fehlgeschlagen."
+            selected=null; remove=null; revision++
+        }
     }
 }
 
@@ -221,47 +269,37 @@ private fun Nearby(origin:Position,index:Lazy<Addresses>,ride:Ride?,canStop:Bool
     }
     val closest=result?.closest.orEmpty()
     val others=result?.others.orEmpty()
-    Column(Modifier.fillMaxWidth().padding(horizontal=14.dp)) {
-        OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth().padding(top=6.dp),
-            singleLine=true,shape=RoundedCornerShape(18.dp),leadingIcon={Glyph(Symbol.Search)},
-            label={Text("POI oder Name suchen")},trailingIcon={
-                if(query.isNotEmpty()) TextButton(onClick={query=""}) {Text("Leeren")}
-            },keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),
-            keyboardActions=KeyboardActions(onSearch={keyboard?.hide()}))
+    Column(Modifier.fillMaxWidth()) {
+        SearchField(query,{query=it},"Name oder Art suchen",Modifier.padding(start=20.dp,end=20.dp,top=12.dp,bottom=4.dp))
         PoiFilters(category) { category=it; keyboard?.hide() }
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("Luftlinie ab ${if (fromGps) "GPS-Position" else "Kartenmitte"} · bis 30 km",Modifier.weight(1f),fontSize=13.sp)
+        Row(Modifier.padding(start=20.dp,end=8.dp),verticalAlignment=Alignment.CenterVertically) {
+            Text("Luftlinie ab ${if (fromGps) "GPS-Position" else "Kartenmitte"} · bis 30 km",Modifier.weight(1f),fontSize=13.sp,
+                color=bikerColors.onSurfaceVariant)
             val filter=category
             val nearest=others.firstOrNull()
             if(ride==null && filter!=null && query.isBlank() && nearest!=null)
-                TextButton(onClick={overlay(filter,nearest.position)}) { Text("Auf Karte") }
+                TextButton(onClick={overlay(filter,nearest.position)}) { Text("Alle auf der Karte") }
         }
         key(category,query) {
             LazyColumn {
-                if(result?.incomplete==true) item { Text("Einige Kartendaten konnten nicht gelesen werden.") }
+                if(result?.incomplete==true) item { Text("Einige Kartendaten konnten nicht gelesen werden.",Modifier.padding(horizontal=20.dp)) }
                 if(closest.isEmpty() && others.isEmpty()) item {
                     Text(when {
                         failed -> "Orte konnten nicht geladen werden."
                         result==null -> "Durchsuche Offline-Karten …"
                         else -> "Keine passenden Orte in den geladenen Karten gefunden."
-                    })
+                    },Modifier.padding(horizontal=20.dp,vertical=10.dp),color=bikerColors.onSurfaceVariant)
                 }
                 fun LazyListScope.group(title:String?,entries:List<Address>) {
                     if(entries.isEmpty()) return
-                    if(title!=null) item {
-                        Text(title,Modifier.padding(vertical=8.dp),color=accent,style=MaterialTheme.typography.labelLarge)
-                    }
+                    if(title!=null) item { Heading(title,Modifier.padding(start=20.dp,top=12.dp,bottom=4.dp)) }
                     items(entries) { item ->
                         val place=item.asPlace()
-                        Text(place.name,style=MaterialTheme.typography.titleMedium)
-                        Text(item.poiDetail(anchor),fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row {
-                            TextButton(onClick={locate(place)}) { Text("Karte") }
-                            if(ride==null) TextButton(onClick={select(place,false)}) { Text("Als Ziel") }
-                            if(canStop && ride?.route?.trackOnly!=true) TextButton(onClick={select(place,true)},
-                                enabled=ride==null || ride.fix!=null && !ride.updating && !ride.guidance.arrived) { Text("+ Stopp") }
+                        Entry(place.name,item.poiDetail(anchor),symbolFor(item.category),click={locate(place)}) {
+                            if(canStop && ride?.route?.trackOnly!=true) IconAction(Symbol.Plus,"Als Zwischenstopp",
+                                enabled=ride==null || ride.fix!=null && !ride.updating && !ride.guidance.arrived) { select(place,true) }
+                            if(ride==null) IconAction(Symbol.Nav,"Als Ziel") { select(place,false) }
                         }
-                        HorizontalDivider(Modifier.padding(bottom=6.dp))
                     }
                 }
                 group("Nächste Fahrradziele",closest)

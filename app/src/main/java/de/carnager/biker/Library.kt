@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.json.JSONArray
@@ -115,88 +116,81 @@ fun Position.coordinates() = String.format(Locale.ROOT, "%.5f, %.5f", lat, lon)
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun LibraryScreen(
-    library: Library, favorites: List<Place>, dismiss: () -> Unit,
+    library: Library, favorites: List<Place>, towns: Towns?, dismiss: () -> Unit,
     select: (Place) -> Unit, edit: (Place) -> Unit, configure: (Shortcut) -> Unit,
     restore: (Journey) -> Unit, add: () -> Unit
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var clear by remember { mutableStateOf(false) }
-    Dialog(dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = bikerColors.surface) {
-            Column(Modifier.systemBarsPadding()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Meine Orte", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
-                    TextButton(onClick = dismiss) { Text("Schließen") }
-                }
-                PrimaryTabRow(selectedTabIndex = page) {
-                    listOf("Orte", "Strecken", "Verlauf").forEachIndexed { index, text ->
-                        Tab(selected = page == index, onClick = { page = index }, text = { Text(text) })
+    Page("Meine Orte",dismiss) {
+        PrimaryTabRow(selectedTabIndex = page,containerColor=bikerColors.surface) {
+            listOf("Orte", "Strecken", "Verlauf").forEachIndexed { index, text ->
+                Tab(selected = page == index, onClick = { page = index }, text = { Text(text) })
+            }
+        }
+        key(page) {
+            LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(vertical=8.dp)) {
+                when (page) {
+                    0 -> {
+                        items(Shortcut.entries) { slot ->
+                            val place = library.shortcuts[slot]
+                            Entry(slot.title,place?.name ?: "Noch nicht festgelegt",if(slot==Shortcut.HOME) Symbol.Home else Symbol.Work,
+                                click={ if (place == null) configure(slot) else select(place) }) {
+                                if(place==null) TextButton(onClick = { configure(slot) }) { Text("Festlegen") }
+                                else IconAction(Symbol.Edit,"${slot.title} ändern") { configure(slot) }
+                            }
+                        }
+                        item {
+                            Row(Modifier.fillMaxWidth().padding(start = 20.dp,end=8.dp,top=10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Heading("Lesezeichen", Modifier.weight(1f))
+                                TextButton(onClick = add) { Glyph(Symbol.Plus,17.dp); Spacer(Modifier.width(6.dp)); Text("Ort hinzufügen") }
+                            }
+                        }
+                        if(favorites.isEmpty()) item {
+                            Text("Lieblingscafé, Werkstatt, Freunde: Was du hier speicherst, ist mit einem Tipp dein Ziel.",
+                                Modifier.padding(horizontal=20.dp,vertical=6.dp),fontSize=14.sp,lineHeight=20.sp,color=bikerColors.onSurfaceVariant)
+                        }
+                        items(favorites) { place ->
+                            Entry(place.name,remember(place,towns) { towns.describe(place) },Symbol.Bookmark,click={ select(place) }) {
+                                IconAction(Symbol.Edit,"${place.name} bearbeiten") { edit(place) }
+                            }
+                        }
                     }
-                }
-                key(page) {
-                    LazyColumn {
-                        when (page) {
-                            0 -> {
-                                items(Shortcut.entries) { slot ->
-                                    val place = library.shortcuts[slot]
-                                    ListItem(leadingContent={ Glyph(if(slot==Shortcut.HOME) Symbol.Home else Symbol.Work,tint=accent) }, headlineContent = { Text(slot.title) },
-                                        supportingContent = { Text(place?.name ?: "Ort festlegen") },
-                                        modifier = Modifier.clickable { if (place == null) configure(slot) else select(place) },
-                                        trailingContent = { TextButton(onClick = { configure(slot) }) {
-                                            Text(if (place == null) "Festlegen" else "Ändern")
-                                        } })
-                                }
-                                item {
-                                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text("Lesezeichen", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                        TextButton(onClick = add) { Text("+ Ort speichern") }
-                                    }
-                                }
-                                items(favorites) { place ->
-                                    ListItem(leadingContent={ Glyph(Symbol.Bookmark,tint=accent) }, headlineContent = { Text(place.name) },
-                                        supportingContent = { Text(place.position.coordinates()) },
-                                        modifier = Modifier.clickable { select(place) },
-                                        trailingContent = { TextButton(onClick = { edit(place) }) { Text("Bearbeiten") } })
-                                }
+                    1 -> {
+                        if (library.routes.isEmpty()) item {
+                            Empty(Symbol.Route,"Noch keine Strecken","Plane eine Route und tippe auf „Merken“. Start, Ziel, Zwischenziele und Profil bleiben gespeichert.")
+                        }
+                        items(library.routes) { journey ->
+                            Entry(journey.label,journey.profile.title,Symbol.Route,click={ restore(journey) }) {
+                                IconAction(Symbol.Trash,"Strecke entfernen",bikerColors.onSurfaceVariant) { library.toggleRoute(journey) }
                             }
-                            1 -> {
-                                if (library.routes.isEmpty()) item {
-                                    Text("Plane eine Route und tippe auf „Strecke merken“. Start, Ziel und Profil werden gespeichert.",
-                                        Modifier.padding(20.dp))
-                                }
-                                items(library.routes) { journey ->
-                                    ListItem(leadingContent={ Glyph(Symbol.Route,tint=accent) }, headlineContent = { Text(journey.label) },
-                                        supportingContent = { Text(journey.profile.title) },
-                                        modifier = Modifier.clickable { restore(journey) },
-                                        trailingContent = { TextButton(onClick = { library.toggleRoute(journey) }) { Text("Entfernen") } })
-                                }
+                        }
+                    }
+                    2 -> {
+                        item {
+                            Entry("Letzte Ziele speichern","Bis zu 30 Ziele, nur auf diesem Gerät",Symbol.Clock,click={ library.toggleHistory() }) {
+                                Switch(library.enabled, null, Modifier.padding(end=12.dp))
                             }
-                            2 -> {
-                                item {
-                                    ListItem(headlineContent = { Text("Letzte Ziele speichern") },
-                                        supportingContent = { Text("Bis zu 30 Ziele auf diesem Gerät") },
-                                        trailingContent = { Switch(library.enabled, { library.toggleHistory() }) })
-                                }
-                                if (library.history.isEmpty()) item { Text("Keine letzten Ziele", Modifier.padding(20.dp)) }
-                                else item { TextButton(onClick = { clear = true }) { Text("Verlauf löschen") } }
-                                items(library.history) { place ->
-                                    ListItem(leadingContent={ Glyph(Symbol.Clock,tint=accent) }, headlineContent = { Text(place.name) },
-                                        supportingContent = { Text(place.position.coordinates()) },
-                                        modifier = Modifier.clickable { select(place) },
-                                        trailingContent = {
-                                            TextButton(onClick = { library.updateHistory(library.history - place) }) { Text("Entfernen") }
-                                        })
-                                }
+                        }
+                        if (library.history.isEmpty()) item {
+                            Text("Noch keine letzten Ziele",Modifier.padding(20.dp),color=bikerColors.onSurfaceVariant)
+                        } else item {
+                            Row(Modifier.fillMaxWidth().padding(start = 20.dp,end=8.dp,top=10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Heading("Letzte Ziele", Modifier.weight(1f))
+                                TextButton(onClick = { clear = true }) { Text("Alle löschen") }
+                            }
+                        }
+                        items(library.history) { place ->
+                            Entry(place.name,remember(place,towns) { towns.describe(place) },Symbol.Pin,click={ select(place) }) {
+                                IconAction(Symbol.Close,"${place.name} aus dem Verlauf entfernen",bikerColors.onSurfaceVariant) { library.updateHistory(library.history - place) }
                             }
                         }
                     }
                 }
             }
         }
-        if (clear) AlertDialog(onDismissRequest = { clear = false },
-            title = { Text("Alle letzten Ziele löschen?") },
-            text = { Text("Lesezeichen und gespeicherte Strecken bleiben erhalten.") },
-            confirmButton = { TextButton(onClick = { library.updateHistory(emptyList()); clear = false }) { Text("Löschen") } },
-            dismissButton = { TextButton(onClick = { clear = false }) { Text("Abbrechen") } })
+        if (clear) Confirm("Alle letzten Ziele löschen?","Lesezeichen und gespeicherte Strecken bleiben erhalten.","Löschen",{ clear=false }) {
+            library.updateHistory(emptyList()); clear = false
+        }
     }
 }

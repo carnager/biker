@@ -19,9 +19,9 @@ import androidx.compose.ui.window.DialogProperties
 @Composable
 internal fun Welcome(towns:Towns?,load:(Place)->Unit,browse:()->Unit,skip:()->Unit) {
     var home by remember { mutableStateOf<Place?>(null) }
-    Dialog(skip,properties=DialogProperties(usePlatformDefaultWidth=false)) {
+    FullWindow(skip,dark=true) {
         Surface(Modifier.fillMaxSize(),color=forest,contentColor=Color.White) {
-            Box(Modifier.systemBarsPadding()) {
+            Box(Modifier.safeDrawingPadding()) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
                     verticalArrangement=Arrangement.spacedBy(14.dp)) {
                     Box(Modifier.fillMaxWidth().height(120.dp)) { Hills(); Glyph(Symbol.Bike,64.dp,lime) }

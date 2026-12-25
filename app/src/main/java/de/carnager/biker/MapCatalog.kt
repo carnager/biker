@@ -20,7 +20,7 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.*
 import java.util.Locale
 
-private fun countryName(code:String) =
+internal fun countryName(code:String) =
     Locale.Builder().setRegion(code).build().getDisplayCountry(Locale.GERMAN).ifBlank { code }
 
 // Two towns may share the same map tile but require different routing squares.
@@ -123,145 +123,150 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
         notice=if(failed.isEmpty()) "Karten sind offline verfügbar." else "Download fehlgeschlagen. Verbindung und Speicher prüfen."
         if(failed.isEmpty()) { page=1;query="";country=null }
     }
-    Dialog(onDismissRequest={
+    // No tile stands for the older combined Wuppertal download.
+    var deleting by remember { mutableStateOf<Pair<String,Tile?>?>(null) }
+    deleting?.let { (name,tile) ->
+        Confirm("$name entfernen?","Karte und Suche für dieses Gebiet sind dann offline nicht mehr verfügbar. Du kannst es jederzeit neu laden.",
+            "Entfernen",{deleting=null}) {
+            deleting=null
+            remove(tile)
+            if(tile!=null) { if(expanded==tile.id) expanded=null; centers.edit { remove(tile.id) } }
+            sync();notice=""
+        }
+    }
+    Page("Offline-Karten",dismiss,back={
         when {
             query.isNotEmpty() -> query=""
             country!=null && page==0 -> country=null
             else -> dismiss()
         }
-    },properties=DialogProperties(usePlatformDefaultWidth=false)) {
+    }) {
         val focus=LocalFocusManager.current
-        Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
-            Surface(Modifier.fillMaxSize()) {
-                Column {
-                    Row(Modifier.padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
-                        Text("Offline-Karten",Modifier.weight(1f),style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
-                        TextButton(onClick=dismiss) { Text("Schließen") }
-                    }
-                    PrimaryTabRow(selectedTabIndex=page) {
-                        listOf("Entdecken","Geladen").forEachIndexed { i,title ->
-                            Tab(selected=page==i,enabled=!running,onClick={page=i; query=""; focus.clearFocus()},text={Text(title)})
+        PrimaryTabRow(selectedTabIndex=page,containerColor=bikerColors.surface) {
+            listOf("Entdecken","Geladen").forEachIndexed { i,title ->
+                Tab(selected=page==i,enabled=!running,onClick={page=i; query=""; focus.clearFocus()},text={Text(title)})
+            }
+        }
+        if(page==0 && !running) SearchField(query,{query=it},country?.let { "Ort in ${countryName(it)}" } ?: "Stadt oder Land suchen",
+            Modifier.padding(start=20.dp,end=20.dp,top=12.dp,bottom=4.dp))
+        @Composable fun Surroundings(place:Place) {
+            val combined=remember(coverage,selected,place) { coverage.addSurroundings(selected,place) }
+            val additional=remember(coverage,combined) { coverage.catalogPlan(combined).size }-plan.size
+            if(additional>0) Row(Modifier.padding(start=74.dp,bottom=4.dp)) {
+                Choice("Mit Umgebung · $additional weitere",false,Symbol.Plus) {
+                    focus.clearFocus()
+                    selected=combined
+                    failed=emptySet()
+                    notice="Zentrum und Nachbargebiete ausgewählt. Bereits geladene Daten werden übersprungen."
+                }
+            }
+        }
+        key(page,country,query,running) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(),contentPadding=PaddingValues(vertical=8.dp)) {
+                if(page==1) {
+                    items(coverage.tiles.toList().sortedWith(compareBy({ it!=nearest },{ saved(it).name }))) { tile ->
+                        val place=saved(tile)
+                        val open=expanded==tile.id
+                        Entry(place.name,"Offline verfügbar",Symbol.Map,click={ open(place.position) }) {
+                            IconAction(if(open) Symbol.Up else Symbol.Plus,if(open) "Umgebung ausblenden" else "Umgebung laden") { expanded=if(open) null else tile.id }
+                            IconAction(Symbol.Trash,"${place.name} entfernen",bikerColors.onSurfaceVariant) { deleting=place.name to tile }
                         }
-                    }
-                    if(page==0 && !running) {
-                        OutlinedTextField(query,{query=it},Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp),
-                            singleLine=true,shape=RoundedCornerShape(18.dp),leadingIcon={Glyph(Symbol.Search)},
-                            label={ Text(country?.let { "Ort in ${countryName(it)}" } ?: "Land oder Stadt suchen") },
-                            trailingIcon={ if(query.isNotBlank()) TextButton(onClick={query=""}) { Text("Leeren") } })
-                    }
-                    @Composable fun Surroundings(place:Place) {
-                        val combined=remember(coverage,selected,place) { coverage.addSurroundings(selected,place) }
-                        val additional=remember(coverage,combined) { coverage.catalogPlan(combined).size }-plan.size
-                        if(additional>0) TextButton(onClick={
-                            focus.clearFocus()
-                            selected=combined
-                            failed=emptySet()
-                            notice="Zentrum und Nachbargebiete ausgewählt. Bereits geladene Daten werden übersprungen."
-                        },modifier=Modifier.padding(start=12.dp)) { Text("Mit Umgebung auswählen · +$additional") }
-                    }
-                    key(page,country,query,running) {
-                        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                            if(page==1) {
-                                items(coverage.tiles.toList().sortedWith(compareBy({ it!=nearest },{ saved(it).name }))) { tile ->
-                                    val place=saved(tile)
-                                    ListItem(headlineContent={Text(place.name)},
-                                        supportingContent={Text(place.position.coordinates())},
-                                        leadingContent={Glyph(Symbol.Map,tint=accent)},
-                                        trailingContent={TextButton(onClick={remove(tile);if(expanded==tile.id) expanded=null;centers.edit { remove(tile.id) };sync();notice=""}) { Text("Entfernen") }},
-                                        modifier=Modifier.clickable { open(place.position) })
-                                    TextButton(onClick={ expanded=if(expanded==tile.id) null else tile.id },
-                                        modifier=Modifier.padding(start=12.dp)) {
-                                        Text(if(expanded==tile.id) "Umgebung ausblenden" else "Umgebung laden")
-                                    }
-                                    if(expanded==tile.id) {
-                                        Surroundings(place)
-                                        for((direction,neighbor) in tile.neighbors()) {
-                                            val area=coverage.missing(neighbor.center)
-                                            val name=towns?.label(neighbor).orEmpty().ifBlank { neighbor.center.coordinates() }
-                                            val checked=area==null || selected.any { coverage.missing(it.position)?.id==area.id }
-                                            ListItem(headlineContent={ Text(direction) },
-                                                supportingContent={ Text(if(area==null) "$name · geladen" else name) },
-                                                trailingContent={ Checkbox(checked,null,enabled=area!=null) },
-                                                modifier=Modifier.padding(start=24.dp).clickable(enabled=area!=null) {
-                                                    toggle(Place(neighbor.center,name))
-                                                })
-                                        }
-                                    }
-                                }
-                                if(coverage.legacy) item {
-                                    ListItem(headlineContent={Text("Wuppertal erweitert")},
-                                        supportingContent={Text("Früherer Download")},
-                                        trailingContent={TextButton(onClick={remove(null);sync();notice=""}) {Text("Entfernen")}},
-                                        modifier=Modifier.clickable { open(Position(7.15,51.266)) })
-                                }
-                                if(!coverage.legacy && coverage.tiles.isEmpty()) item {
-                                    Column(Modifier.padding(20.dp)) {
-                                        Text("Noch keine Karten geladen",style=MaterialTheme.typography.titleMedium)
-                                        Text("Wähle unter „Entdecken“ einen Ort für die Offline-Navigation.")
-                                        TextButton(onClick={ page=0 }) { Text("Ort suchen") }
-                                    }
-                                }
-                            } else {
-                                if(query.isBlank() && country==null && !running) item {
-                                    Column(Modifier.padding(horizontal=18.dp)) {
-                                        CurrentPosition { open(it) }
-                                        Text("Wähle einzelne Orte aus. Mit Umgebung lädt das Zentrum und bis zu acht Nachbargebiete.",
-                                            style=MaterialTheme.typography.bodyMedium,color=bikerColors.onSurfaceVariant)
-                                    }
-                                }
-                                if(country!=null && !running) item {
-                                    TextButton(onClick={country=null;query=""}) { Text("‹  Alle Länder") }
-                                }
-                                if((query.isBlank() && country==null) || running || failed.isNotEmpty()) items(selected) { place ->
-                                    ListItem(headlineContent={Text(place.name)},
-                                        supportingContent={Text(if(place in failed) "Download fehlgeschlagen" else "Ausgewählt")},
-                                        trailingContent={if(!running) TextButton(onClick={toggle(place)}) {Text("Abwählen")}})
-                                }
-                                if(!running) {
-                                    val countriesFound=if(country!=null || query.isBlank()) emptyList() else countries.filter { normalize(it.second).startsWith(normalize(query)) }
-                                    if(towns==null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                                    if(country==null && query.isNotBlank()) items(countriesFound) { (code,name) ->
-                                        CountryRow(name) { country=code;query="";focus.clearFocus() }
-                                    }
-                                    items(matches) { town ->
-                                        val area=coverage.missing(town.point)
-                                        val checked=area!=null && selected.any { coverage.missing(it.position)?.id==area.id }
-                                        ListItem(headlineContent={Text(town.name)},
-                                            supportingContent={Text(countryName(town.country)+" · "+if(area==null) "Offline verfügbar" else town.point.coordinates())},
-                                            trailingContent={if(area==null) Text("Öffnen",color=accent) else Checkbox(checked,null)},
-                                            modifier=Modifier.clickable { focus.clearFocus();toggle(Place(town.point,town.name)) })
-                                        if(query.isNotBlank() || checked) Surroundings(Place(town.point,town.name))
-                                    }
-                                    if(country==null && query.isBlank()) items(countries) { (code,name) ->
-                                        CountryRow(name) { country=code;focus.clearFocus() }
-                                    }
-                                    if(towns!=null && matches.isEmpty() && query.length>=2 && (country!=null || countriesFound.isEmpty()))
-                                        item { Text("Kein Treffer. Kleinere Orte kannst du direkt auf der Karte auswählen.",Modifier.padding(18.dp)) }
+                        if(open) {
+                            Surroundings(place)
+                            for((direction,neighbor) in tile.neighbors()) {
+                                val area=coverage.missing(neighbor.center)
+                                val name=towns?.label(neighbor).orEmpty().ifBlank { neighbor.center.coordinates() }
+                                val checked=area==null || selected.any { coverage.missing(it.position)?.id==area.id }
+                                Entry(name,if(area==null) "$direction · geladen" else direction,modifier=Modifier.padding(start=54.dp),
+                                    enabled=area!=null,click={ toggle(Place(neighbor.center,name)) }) {
+                                    Checkbox(checked,null,Modifier.padding(end=12.dp),enabled=area!=null)
                                 }
                             }
                         }
                     }
-                    if(notice.isNotEmpty()) Text(notice,Modifier.padding(horizontal=16.dp,vertical=8.dp))
-                    if(running || plan.isNotEmpty()) Surface(color=bikerColors.surfaceContainerLow) {
-                        Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                            if(running) {
-                                state?.let { s ->
-                                    Text("${s.done+1}/${s.total} · ${s.current}"+(if(s.detail.isEmpty()) "" else " · ${s.detail}"))
-                                    LinearProgressIndicator({ s.done.toFloat()/s.total.coerceAtLeast(1) },Modifier.fillMaxWidth())
-                                }
-                                Text("Läuft im Hintergrund weiter. Du kannst diese Ansicht schließen.",fontSize=13.sp)
-                                TextButton(onClick={Downloads.cancel(context)}) {Text("Abbrechen")}
-                            } else {
-                                val mb=plan.map { it.second }.typicalMegabytes()
-                                Row(verticalAlignment=Alignment.CenterVertically) {
-                                    Text("Karten und Routing · etwa $mb MB",Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
-                                    TextButton(onClick={ selected=arrayListOf();failed=emptySet();notice="" }) { Text("Auswahl löschen") }
-                                }
-                                Button(onClick={focus.clearFocus();notice="";page=0;Downloads.start(context,plan.map { it.first })},modifier=Modifier.fillMaxWidth()) {
-                                    Text("${plan.size} ${if(plan.size==1) "Gebiet" else "Gebiete"} herunterladen")
-                                }
+                    if(coverage.legacy) item {
+                        Entry("Wuppertal erweitert","Früherer Download",Symbol.Map,click={ open(Position(7.15,51.266)) }) {
+                            IconAction(Symbol.Trash,"Wuppertal erweitert entfernen",bikerColors.onSurfaceVariant) {
+                                deleting="Wuppertal erweitert" to null
                             }
                         }
+                    }
+                    if(!coverage.legacy && coverage.tiles.isEmpty()) item {
+                        Empty(Symbol.Map,"Noch keine Karten","Lade deine Umgebung, dann funktionieren Karte, Suche und Navigation ohne Netz.") {
+                            Button(onClick={ page=0 }) { Text("Ort suchen") }
+                        }
+                    }
+                } else {
+                    val picked=(query.isBlank() && country==null) || running || failed.isNotEmpty()
+                    if(query.isBlank() && country==null && !running) item {
+                        Column(Modifier.padding(horizontal=8.dp)) { CurrentPosition { open(it) } }
+                        if(selected.isEmpty()) Text("Wähle Orte, die du offline nutzen willst. Mit Umgebung kommen bis zu acht Nachbargebiete dazu.",
+                            Modifier.padding(horizontal=20.dp),fontSize=14.sp,lineHeight=20.sp,color=bikerColors.onSurfaceVariant)
+                    }
+                    if(country!=null && !running) item {
+                        Row(Modifier.padding(horizontal=20.dp)) { Choice(countryName(country!!),true,remove=true) { country=null;query="" } }
+                    }
+                    if(picked && selected.isNotEmpty()) {
+                        if(!running) item { Heading("Ausgewählt",Modifier.padding(start=20.dp,top=14.dp,bottom=4.dp)) }
+                        items(selected) { place ->
+                            Entry(place.name,if(place in failed) "Download fehlgeschlagen" else null,Symbol.Map) {
+                                if(!running) IconAction(Symbol.Close,"${place.name} abwählen",bikerColors.onSurfaceVariant) { toggle(place) }
+                            }
+                        }
+                    }
+                    if(!running) {
+                        val countriesFound=if(country!=null || query.isBlank()) emptyList() else countries.filter { normalize(it.second).startsWith(normalize(query)) }
+                        if(towns==null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                        if(country==null && query.isNotBlank()) items(countriesFound) { (code,name) ->
+                            CountryRow(code,name) { country=code;query="";focus.clearFocus() }
+                        }
+                        items(matches) { town ->
+                            val area=coverage.missing(town.point)
+                            val checked=area!=null && selected.any { coverage.missing(it.position)?.id==area.id }
+                            Entry(town.name,if(area==null) "Offline verfügbar" else if(country==null) countryName(town.country) else null,Symbol.Map,
+                                click={ focus.clearFocus();toggle(Place(town.point,town.name)) }) {
+                                if(area==null) Text("Öffnen",Modifier.padding(end=12.dp),color=accent,fontWeight=FontWeight.SemiBold,fontSize=14.sp)
+                                else Checkbox(checked,null,Modifier.padding(end=12.dp))
+                            }
+                            if(query.isNotBlank() || checked) Surroundings(Place(town.point,town.name))
+                        }
+                        if(country==null && query.isBlank() && countries.isNotEmpty()) {
+                            val near=listOf(Locale.getDefault().country,"DE","AT","CH").distinct().mapNotNull { code -> countries.find { it.first==code } }
+                            item { Heading("Länder",Modifier.padding(start=20.dp,top=14.dp,bottom=4.dp)) }
+                            items(near+(countries-near.toSet())) { (code,name) ->
+                                CountryRow(code,name) { country=code;focus.clearFocus() }
+                            }
+                        }
+                        if(towns!=null && matches.isEmpty() && query.length>=2 && (country!=null || countriesFound.isEmpty())) item {
+                            Text("Kein Treffer. Kleinere Orte kannst du direkt auf der Karte auswählen.",
+                                Modifier.padding(20.dp),color=bikerColors.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+        if(notice.isNotEmpty()) Text(notice,Modifier.padding(horizontal=20.dp,vertical=8.dp),fontSize=14.sp,lineHeight=19.sp)
+        if(running || plan.isNotEmpty()) Surface(Modifier.padding(horizontal=12.dp,vertical=8.dp),color=bikerColors.surfaceContainer,shape=RoundedCornerShape(22.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                if(running) {
+                    state?.let { s ->
+                        Text("${s.done+1} von ${s.total} · ${s.current}",fontWeight=FontWeight.SemiBold)
+                        LinearProgressIndicator({ s.done.toFloat()/s.total.coerceAtLeast(1) },Modifier.fillMaxWidth())
+                        if(s.detail.isNotEmpty()) Text(s.detail,fontSize=13.sp,color=bikerColors.onSurfaceVariant)
+                    }
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text("Läuft im Hintergrund weiter.",Modifier.weight(1f),fontSize=13.sp,color=bikerColors.onSurfaceVariant)
+                        TextButton(onClick={Downloads.cancel(context)}) {Text("Abbrechen")}
+                    }
+                } else {
+                    val mb=plan.map { it.second }.typicalMegabytes()
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text("${plan.size} ${if(plan.size==1) "Gebiet" else "Gebiete"} · etwa $mb MB",Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
+                        TextButton(onClick={ selected=arrayListOf();failed=emptySet();notice="" }) { Text("Leeren") }
+                    }
+                    Button(onClick={focus.clearFocus();notice="";page=0;Downloads.start(context,plan.map { it.first })},
+                        modifier=Modifier.fillMaxWidth().heightIn(min=50.dp)) {
+                        Glyph(Symbol.Import,19.dp); Spacer(Modifier.width(8.dp)); Text("Herunterladen")
                     }
                 }
             }
@@ -269,8 +274,11 @@ fun MapCatalog(towns:Towns?, dismiss:()->Unit, open:(Position)->Unit, remove:(Ti
     }
 }
 
+// Two letters shown as regional indicators are the flag of that country.
+internal fun flag(code:String)=code.uppercase().map { String(Character.toChars(0x1F1E6+(it-'A'))) }.joinToString("")
+
 @Composable
-private fun CountryRow(name:String,select:()->Unit) {
-    ListItem(headlineContent={Text(name)},leadingContent={Glyph(Symbol.Map,tint=accent)},
-        trailingContent={Text("›")},modifier=Modifier.clickable(onClick=select))
-}
+private fun CountryRow(code:String,name:String,select:()->Unit) =
+    Entry(name,lead={ Box(Modifier.size(40.dp),contentAlignment=Alignment.Center) { Text(flag(code),fontSize=25.sp) } },click=select) {
+        Box(Modifier.padding(end=12.dp)) { Glyph(Symbol.Next,17.dp,bikerColors.onSurfaceVariant) }
+    }

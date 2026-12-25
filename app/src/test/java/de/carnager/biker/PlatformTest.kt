@@ -33,3 +33,22 @@ class PlatformTest {
         assertTrue(plan.typicalMegabytes() in 82..160)
     }
 }
+
+class CategoryTest {
+    @org.junit.Test fun everyCategoryHasExactlyOneGroup() {
+        val grouped=poiGroups.flatMap { it.entries }
+        org.junit.Assert.assertEquals(grouped.size,grouped.toSet().size)
+        org.junit.Assert.assertEquals(allCategories.toSet(),grouped.toSet())
+    }
+    @org.junit.Test fun categoriesAreFoundByNameAndGroup() {
+        org.junit.Assert.assertEquals(listOf("Bahnhof","Bahnhalt"),findCategories("bahn").take(2).sortedDescending())
+        org.junit.Assert.assertTrue("Restaurant" in findCategories("essen"))
+        org.junit.Assert.assertEquals("Café",findCategories("cafe").first())
+        org.junit.Assert.assertEquals(setOf("Fahrradladen","Reparaturstation"),findCategories("Werkstatt").toSet())
+        org.junit.Assert.assertEquals(listOf("Trinkwasser"),findCategories("wasser"))
+        org.junit.Assert.assertEquals("Toilette",findCategories("WC").first())
+        org.junit.Assert.assertTrue("Unterstand" in findCategories("Schutzhütte"))
+        org.junit.Assert.assertTrue(findCategories("xyz").isEmpty())
+    }
+    @org.junit.Test fun flagsComeFromCountryCodes() = org.junit.Assert.assertEquals("🇩🇪",flag("de"))
+}

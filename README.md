@@ -4,6 +4,13 @@ Offline-Routenplaner fürs Fahrrad mit weltweiter Kartenauswahl. Die APK enthäl
 
 Die Kopfzeile des Planers antippen oder nach unten ziehen, um die Karte zu vergrößern. Zum Öffnen erneut tippen oder nach oben ziehen. Über **Orte** öffnet sich die Sammlung „Meine Orte“.
 
+## Neu in 2.1
+
+- **Kategorien** öffnen sich als Blatt von unten: Trinkwasser, Reparaturstation, Fahrradladen und Fahrradparkplatz groß, alles Weitere nach Themen gruppiert. Die Suche darin versteht auch Wörter wie „Werkstatt“ oder „WC“.
+- Alle Ansichten nutzen dieselben Bausteine, füllen den ganzen Bildschirm und zeigen Ortsnamen statt Koordinaten.
+- Touren zeigen eine kleine Skizze ihres Verlaufs. Das Entfernen einer Karte fragt vorher nach.
+- Langer Druck während der Fahrt öffnet zwei große Schaltflächen: **Hier anhalten** und **Stelle meiden**.
+
 ## Neu in 2.0
 
 - **Rundtour:** Länge von 5 bis 100 km und Richtung wählen. Biker berechnet auf dem Gerät mehrere Vorschläge und bevorzugt ruhige Wege ohne doppelte Abschnitte. **Andere Rundtour** liefert eine neue Variante. Die Formpunkte lösen unterwegs keine Ansagen aus.
@@ -25,7 +32,7 @@ Das Kartensymbol oben links öffnet den Kartenkatalog. Der Standortknopf über d
 - **Neu planen** löscht die Auswahl. Alternativ durch langes Drücken Kartenpunkte setzen. Adressen und Kartenpunkte lassen sich kombinieren.
 - Ohne Detailkarten steht die weltweite Ortssuche zur Verfügung. Straßen und Hausnummern werden lokal aus den heruntergeladenen Kacheln ermittelt.
 - Bei bestehender Route ändert ein langer Druck das Ziel. Grün markiert den Start, Rot das Ziel und Blau die berechnete Strecke.
-- Das Doppelpfeil-Symbol neben Start und Ziel berechnet die Gegenrichtung neu. **Gesamt** zeigt die komplette Route.
+- Das Doppelpfeil-Symbol neben Start und Ziel berechnet die Gegenrichtung neu. **Übersicht** zeigt die komplette Route.
 
 In den heruntergeladenen Detailkarten zeigt Türkis Radwege und für Fahrräder ausgewiesene Wege, auch gemeinsam genutzte Wege. Braune Striche stehen für unbefestigten Belag, rote Querstriche für Treppen. Die Darstellung hängt von den Angaben in der Karte und der Zoomstufe ab. Die eigene Route liegt darüber.
 
@@ -33,13 +40,13 @@ In den heruntergeladenen Detailkarten zeigt Türkis Radwege und für Fahrräder 
 
 Unter **Wohin?**, **Start** oder **Ziel** nach dem Namen eines Geschäfts, einer Haltestelle oder einer Sehenswürdigkeit suchen. Dieselbe Suche steht für Zwischenziele und Lesezeichen zur Verfügung. Kategorien wie **Café**, **Bushaltestelle**, **Supermarkt** und **Trinkwasser** lassen sich auch direkt antippen. Die Entfernung bezieht sich auf die Kartenmitte. Gleichnamige Filialen und Haltepunkte bleiben einzeln auswählbar.
 
-Ab 1.10 stehen bei der Zielsuche und unter **Touren → In der Nähe** dieselben **Kategorien** bereit. Ein Filter lässt sich mit einem Namen kombinieren. In der Zielsuche öffnet das Kartensymbol rechts am POI eine Vorschau. Erst **Als Ziel** oder **+ Stopp** ändert die Planung. Ein Tipp auf den Namen in der Liste übernimmt das Ziel direkt.
+Ab 1.10 stehen bei der Zielsuche und unter **Touren → In der Nähe** dieselben **Kategorien** bereit. Ein Filter lässt sich mit einem Namen kombinieren. In der Zielsuche öffnet das Kartensymbol rechts am POI eine Vorschau. Erst **Als Ziel** oder **Zwischenstopp** ändert die Planung. Ein Tipp auf den Namen in der Liste übernimmt das Ziel direkt.
 
 Auf der Planungskarte über **POIs** eine Kategorie auswählen. Biker markiert ab Zoom 12 bis zu 120 passende Punkte im sichtbaren Bereich violett und blendet ab Zoom 14 die Namen ein, soweit Platz ist. Punkt antippen, um ihn als Ziel oder Stopp zu übernehmen. Das × am Filter blendet die Markierungen aus. Während der Navigation bleibt die zusätzliche Ebene ausgeblendet.
 
 Die Suche nutzt den POI-Layer der heruntergeladenen Detailkarten. Biker baut den Suchindex beim ersten Zugriff nach dem Update lokal neu auf. Bereits geladene Vektorkarten bleiben verwendbar. Ortsnamen vor oder nach einem Suchbegriff grenzen die Ergebnisse ungefähr ein. Die Kartendaten enthalten keine vollständigen Gemeindegrenzen oder Branchenverzeichnisse.
 
-Fehlt ein Treffer, **Suchgebiet erweitern** öffnen. Unter **Geladen** bei der gewünschten Karte **Umgebung laden** wählen und die passenden Himmelsrichtungen anhaken. Nach dem Download **Schließen** antippen. Die ursprüngliche Suche läuft erneut. Beispiel für „IKEA / Drei Grenzen“ bei geladener Karte Wuppertal ist **Nordost · Sprockhövel**. Für eine durchgehende Detailkarte anschließend gegebenenfalls **Offline-Lücken schließen** wählen.
+Fehlt ein Treffer, **Nicht dabei?** am Ende der Liste antippen. Unter **Geladen** bei der gewünschten Karte auf das Plus tippen und die passenden Himmelsrichtungen anhaken. Nach dem Download **Schließen** antippen. Die ursprüngliche Suche läuft erneut. Beispiel für „IKEA / Drei Grenzen“ bei geladener Karte Wuppertal ist **Nordost · Sprockhövel**. Für eine durchgehende Detailkarte anschließend gegebenenfalls **Offline-Lücken schließen** wählen.
 
 ## Meine Orte ab 0.5
 
@@ -52,7 +59,7 @@ Fehlt ein Treffer, **Suchgebiet erweitern** öffnen. Unter **Geladen** bei der g
 
 Unter **Karten → Entdecken** ein Land öffnen oder direkt einen Ort suchen. Mehrere Orte anhaken und den Download bestätigen. Die Größenangabe ist ein Schätzwert. Der Download läuft im Hintergrund weiter. Ein Ausschnitt um das Ortszentrum kann kleiner als das Stadtgebiet sein. Das Land dient zum Durchsuchen der Ortsliste. Ganze Länder werden nicht auf einmal heruntergeladen.
 
-Über **Mit Umgebung auswählen** lässt sich bei der Ortssuche das Zentrum zusammen mit bis zu acht Nachbargebieten vormerken. Bei bereits geladenen Orten zunächst unter **Geladen** auf **Umgebung laden** tippen. Fehlende Routingdaten werden berücksichtigt, auch wenn ein Kartenausschnitt eine Grenze zwischen zwei Gradquadraten schneidet. Die Auswahl folgt dem Kartenraster und garantiert keine vollständige Abdeckung der Gemeinde. Vor dem Download kann man die Auswahl löschen.
+Über **Mit Umgebung** lässt sich bei der Ortssuche das Zentrum zusammen mit bis zu acht Nachbargebieten vormerken. Bei bereits geladenen Orten zunächst unter **Geladen** auf das Plus neben der Karte tippen. Fehlende Routingdaten werden berücksichtigt, auch wenn ein Kartenausschnitt eine Grenze zwischen zwei Gradquadraten schneidet. Die Auswahl folgt dem Kartenraster und garantiert keine vollständige Abdeckung der Gemeinde. Vor dem Download kann man die Auswahl löschen.
 
 Die App lädt die Auswahl nacheinander. Den Katalog währenddessen geöffnet lassen. Fertige Gebiete bleiben bei Abbruch erhalten. Fehlgeschlagene Gebiete lassen sich erneut versuchen. Unter **Geladen** auf einen Ort tippen, um die Karte zu öffnen. Bei gleich guten Adresstreffern bevorzugt Biker die Nähe zur Kartenmitte.
 
@@ -96,9 +103,9 @@ Die Werte stammen aus BRouter und den geladenen OSM-Daten. Der Radweganteil umfa
 
 ## Zwischenziele und Umleitungen ab 0.9
 
-Sobald das Ziel feststeht, öffnet **+ Zwischenziel** die Auswahl. Eine Adresse, einen gespeicherten Ort oder **Auf der Karte wählen** antippen. Auf der Karte den gewünschten Punkt lange drücken. Weitere Stopps werden angehängt. Die Zeile zwischen Start und Ziel öffnet die Liste zum Verschieben und Entfernen. Das Doppelpfeil-Symbol neben Start und Ziel kehrt auch die Reihenfolge der Stopps um.
+Sobald das Ziel feststeht, öffnet **Zwischenziel** die Auswahl. Eine Adresse, einen gespeicherten Ort oder **Auf der Karte wählen** antippen. Auf der Karte den gewünschten Punkt lange drücken. Weitere Stopps werden angehängt. Dieselbe Schaltfläche öffnet danach die Liste zum Verschieben und Entfernen. Das Doppelpfeil-Symbol neben Start und Ziel kehrt auch die Reihenfolge der Stopps um.
 
-Während der Navigation zeigt **Mehr** das nächste Zwischenziel. Mit aktuellem GPS lässt sich dort ein Stopp überspringen oder ein neues Zwischenziel vor den verbliebenen Stopps einfügen. Nach einem langen Druck auf die Karte kann man den Punkt direkt als nächsten **Stopp** setzen oder über **Meiden** eine Umleitung anfordern. Bei einer erfolgreichen Umleitung bleibt der Umkreis von 30 m für die laufende Fahrt gesperrt. Ist keine passende Strecke verfügbar, bleibt die alte Route aktiv. **Mehr → Letzte Umleitung aufheben** nimmt die jüngste Sperre zurück. Änderungen während der Fahrt lassen die gespeicherte Strecke unverändert.
+Während der Navigation zeigt **Mehr** das nächste Zwischenziel. Mit aktuellem GPS lässt sich dort ein Stopp überspringen oder ein neues Zwischenziel vor den verbliebenen Stopps einfügen. Nach einem langen Druck auf die Karte kann man den Punkt direkt über **Hier anhalten** als nächsten Stopp setzen oder über **Stelle meiden** eine Umleitung anfordern. Bei einer erfolgreichen Umleitung bleibt der Umkreis von 30 m für die laufende Fahrt gesperrt. Ist keine passende Strecke verfügbar, bleibt die alte Route aktiv. **Mehr → Letzte Umleitung aufheben** nimmt die jüngste Sperre zurück. Änderungen während der Fahrt lassen die gespeicherte Strecke unverändert.
 
 ## Strecke bearbeiten ab 1.9
 
@@ -142,9 +149,9 @@ Auf der Karte rechts oben **Touren** antippen. Der Knopf steht neben „Orte“.
 
 - **Aufnahme starten** zeichnet GPS-Punkte mit Zeit und, falls geliefert, Höhe im privaten App-Speicher auf. Dafür ist keine geplante Route nötig. Die rote Anzeige und die Android-Benachrichtigung öffnen die Steuerung beziehungsweise bieten Pause und Beenden an. Die Aufzeichnung läuft unabhängig weiter, wenn die Navigation endet. Zum Abschließen die Aufnahme separat beenden. Im Pausenmodus erhält die Aufnahme keine Standortupdates. Beim Fortsetzen und nach GPS-Lücken über 30 Sekunden beginnt ein neuer Abschnitt.
 - **Gespeicherte Touren** antippen, um Strecke, Dauer und Durchschnittsgeschwindigkeit zu sehen. Die Dauer basiert auf den Zeitstempeln innerhalb der Abschnitte und kann auch Standzeiten enthalten. Über **Löschen** verschwindet die lokale Kopie. Exportierte Dateien bleiben bestehen.
-- **GPX importieren** öffnet die Android-Dateiauswahl. Unterstützt sind UTF-8-Dateien bis 12 MB mit bis zu 100.000 Track- oder Routenpunkten. Tracks haben Vorrang vor Routen. Einzelne Wegpunkte, Erweiterungen und fremde Abbiegeanweisungen werden nicht übernommen. Über **Karte** öffnet sich die Vorschau. Bei mehreren Abschnitten den gewünschten Abschnitt wählen. **Track folgen** zeigt den Originalverlauf, die Reststrecke und Abweichungen. In diesem Modus gibt es keine Abbiegeansagen und keine automatische Neuberechnung.
-- **Aktuelle Strecke als GPX speichern** exportiert eine geplante Route als GPX-Track. Gespeicherte Touren lassen sich ebenfalls exportieren. Die Datei enthält gegebenenfalls genaue Koordinaten, Zeitstempel und Höhen. Den Speicherort wählt man selbst.
-- **In der Nähe** durchsucht alle geladenen Detailkarten im Umkreis von 30 km. In der ungefilterten Übersicht erscheinen zuerst der nächste Fahrradparkplatz, Trinkbrunnen, Fahrradladen und die nächste Reparaturstation, soweit vorhanden. Es folgen weitere POIs, insgesamt bis zu 40 Treffer. Mit einer einzelnen Kategorie und leerem Suchfeld zeigt **Auf Karte** die Kategorie in der Planung und zentriert den nächsten Treffer. Namenlose Orte erhalten auch in der Zielsuche einen Hinweis auf eine Straße in höchstens 80 m Entfernung oder ersatzweise Koordinaten. „Nahe“ ist eine Orientierungshilfe und keine geprüfte Adresse. Die Himmelsrichtung und Entfernung beziehen sich auf die Kartenmitte, bei laufender Fahrt oder Aufnahme möglichst auf die GPS-Position. Verfügbarkeit und Zugänglichkeit können vor Ort abweichen. Einträge lassen sich auf der Karte zeigen, als Ziel oder bei bestehendem Ziel als Stopp übernehmen.
+- **GPX öffnen** zeigt die Android-Dateiauswahl. Unterstützt sind UTF-8-Dateien bis 12 MB mit bis zu 100.000 Track- oder Routenpunkten. Tracks haben Vorrang vor Routen. Einzelne Wegpunkte, Erweiterungen und fremde Abbiegeanweisungen werden nicht übernommen. Über **Karte** öffnet sich die Vorschau. Bei mehreren Abschnitten den gewünschten Abschnitt wählen. **Track folgen** zeigt den Originalverlauf, die Reststrecke und Abweichungen. In diesem Modus gibt es keine Abbiegeansagen und keine automatische Neuberechnung.
+- **Route als GPX** exportiert eine geplante Route als GPX-Track. Gespeicherte Touren lassen sich ebenfalls exportieren. Die Datei enthält gegebenenfalls genaue Koordinaten, Zeitstempel und Höhen. Den Speicherort wählt man selbst.
+- **In der Nähe** durchsucht alle geladenen Detailkarten im Umkreis von 30 km. In der ungefilterten Übersicht erscheinen zuerst der nächste Fahrradparkplatz, Trinkbrunnen, Fahrradladen und die nächste Reparaturstation, soweit vorhanden. Es folgen weitere POIs, insgesamt bis zu 40 Treffer. Mit einer einzelnen Kategorie und leerem Suchfeld zeigt **Alle auf der Karte** die Kategorie in der Planung und zentriert den nächsten Treffer. Namenlose Orte erhalten auch in der Zielsuche einen Hinweis auf eine Straße in höchstens 80 m Entfernung oder ersatzweise Koordinaten. „Nahe“ ist eine Orientierungshilfe und keine geprüfte Adresse. Die Himmelsrichtung und Entfernung beziehen sich auf die Kartenmitte, bei laufender Fahrt oder Aufnahme möglichst auf die GPS-Position. Verfügbarkeit und Zugänglichkeit können vor Ort abweichen. Einträge lassen sich auf der Karte zeigen, als Ziel oder bei bestehendem Ziel als Stopp übernehmen.
 - **Einstellungen → Akkusparmodus** fordert bei der Aufnahme alle vier Sekunden GPS an. Die Navigation wählt je nach Tempo, Entfernung zum nächsten Manöver und Genauigkeit Intervalle von einer, zwei oder vier Sekunden. In den letzten 200 m vor einer Abbiegung, bei unsicherer Position und während der Neuberechnung fordert sie sekündliche Updates an. Die Kamera verzichtet im Sparmodus auf Übergangsanimationen.
 - **Display beim Navigieren anlassen** ist anfangs aktiv. **Auf langen Abschnitten dimmen** ist separat zuschaltbar und bei hellem Umgebungslicht ohne Wirkung. Auf langen ruhigen Abschnitten einer berechneten Strecke dimmt Biker das eigene Fenster nach 15 Sekunden. Berühren, Anhalten, ein nahendes Manöver oder unsicherer GPS-Empfang stellt die normale Helligkeit wieder her. Manuelles Sperren bleibt möglich. Die tatsächliche Laufzeit hängt vom Gerät und der Bildschirmnutzung ab.
 
@@ -182,6 +189,8 @@ R8 entfernt ungenutzten Code und Ressourcen. Vor der Veröffentlichung ein Gebie
 - [MapLibre Native](https://github.com/maplibre/maplibre-native) zeichnet die Karte. Open Sans Semibold stammt aus den MapLibre-Demodaten. Die Lizenztexte für die Schrift und [BRouter](https://github.com/abrensch/brouter) liegen in den APK-Assets. Vor öffentlicher Verteilung die vollständigen Lizenzhinweise und Datenweitergabe prüfen.
 
 ## Stand der Abnahme
+
+Version 2.1 am 25.12.2026 im Android-15-Emulator geprüft: Update von 2.0 mit vorhandener Karte und Verlauf, alle überarbeiteten Ansichten, wichtige davon auch im Dunkelmodus, im Querformat und mit großer Schrift, dazu Planung und Ankunft im Release-Build. 111 JVM-Tests bestanden. Ansagen und echte Fahrten sind damit nicht geprüft.
 
 Version 2.0 am 25.12.2026 im Android-15-Emulator geprüft: Update von 1.10 mit vorhandener Karte, Ersteinrichtung, Rundtour, simulierte Fahrt bis zum Ziel mit Sperrung und Rückgängig, Dunkelmodus, Querformat, Sicherung, `geo:`-Link und GPX aus der Dateien-App. 108 JVM-Tests bestanden. Hörbare Ansagen und echte Fahrten sind damit nicht geprüft.
 

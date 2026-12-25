@@ -106,8 +106,8 @@ internal fun PoiOverlay(map:MapLibreMap,index:Lazy<Addresses>,category:String?,c
             Row(verticalAlignment=Alignment.CenterVertically) {
                 TextButton(onClick={picker=true},contentPadding=PaddingValues(horizontal=12.dp),
                     colors=ButtonDefaults.textButtonColors(contentColor=LocalContentColor.current)) {
-                    Glyph(Symbol.Pin,17.dp)
-                    Spacer(Modifier.width(5.dp))
+                    Glyph(if(category==null) Symbol.Pin else symbolFor(category),18.dp)
+                    Spacer(Modifier.width(7.dp))
                     Column {
                         Text(category ?: "POIs",maxLines=1,fontSize=14.sp)
                         if(category!=null && status.isNotEmpty()) Text(status,fontSize=11.sp,lineHeight=13.sp)

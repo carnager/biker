@@ -110,8 +110,7 @@ internal fun EditControls(editor:Editor,save:(RoadSection)->Unit,exit:()->Unit) 
                 TextButton(onClick={save(RoadSection(line,true))}) { Text("Meiden") }
             }
             if(editor.first!=null) TextButton(onClick={editor.first=null;editor.second=null;editor.hint=""}) {Text("Zurücksetzen")}
-            else FilterChip(selected=editor.details,onClick={editor.details=!editor.details},
-                label={Text("Steigung und Belag")})
+            else Choice("Steigung und Belag",editor.details) { editor.details=!editor.details }
         }
         if(editor.details) {
             Text("Rot ab +6 % · Türkis ab −6 % · Gelb gestrichelt für Pflaster und Naturwege",fontSize=13.sp,lineHeight=17.sp)

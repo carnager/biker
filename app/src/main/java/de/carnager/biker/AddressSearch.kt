@@ -37,7 +37,7 @@ fun AddressField(title: String, value: String?, color: Color, saved: Boolean, ed
             Glyph(if(title=="Start") Symbol.Start else Symbol.Pin,21.dp,color)
             Spacer(Modifier.width(12.dp))
             Text(value ?: if(title=="Start") "Start wählen" else "Ziel eingeben", Modifier.weight(1f), maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
+                overflow = TextOverflow.Ellipsis, color = if(value==null) bikerColors.onSurfaceVariant else bikerColors.onSurface)
             if (value != null) {
                 IconButton(onClick = edit, modifier = Modifier.semantics {
                     contentDescription = if (saved) "Lesezeichen bearbeiten" else "$title als Lesezeichen speichern"
@@ -67,104 +67,71 @@ fun AddressSearch(title: String, initial: String, index: Lazy<Addresses>, towns:
         failed = found.isFailure
         results = found.getOrNull()
     }
-    Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Page("$title wählen",dismiss) {
         val focus = remember { FocusRequester() }
         val keyboard = LocalSoftwareKeyboardController.current
         LaunchedEffect(Unit) { focus.requestFocus() }
-        Surface(Modifier.fillMaxSize(), color = bikerColors.surface) {
-            Column(Modifier.systemBarsPadding().imePadding().padding(horizontal = 18.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("$title wählen", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
-                    TextButton(onClick = dismiss) { Text("Abbrechen") }
+        SearchField(input,{ input = it; results = null; failed = false },"Ort, Adresse oder POI",
+            Modifier.padding(horizontal=20.dp).focusRequester(focus)) { input=""; results=null; failed=false; focus.requestFocus() }
+        Spacer(Modifier.height(4.dp))
+        PoiFilters(category) {
+            category=it
+            keyboard?.hide()
+        }
+        val pinned = if (slot == null) library.shortcuts.map { (key, value) ->
+            key to Place(value.position, key.title)
+        } else emptyList()
+        fun fits(name:String) = category==null && name.contains(input.trim(), ignoreCase = true)
+        val quick = pinned.filter { fits(it.second.name) }
+        val matching = favorites.filter { fits(it.name) }
+        val recent = library.history.filter { item ->
+            fits(item.name) && (matching+quick.map { it.second }).none { it.position == item.position }
+        }
+        val waiting = input.trim().length < 2 && category==null
+        val hint = when {
+            failed -> "Suchdaten konnten nicht geladen werden."
+            waiting -> null
+            results == null -> "Suche läuft …"
+            cities.isNotEmpty() || quick.isNotEmpty() || matching.isNotEmpty() || recent.isNotEmpty() -> null
+            results.isNullOrEmpty() -> "Kein Treffer. Die Offline-Karte deckt möglicherweise nur einen Teil der Stadt ab."
+            else -> null
+        }
+        if (hint != null) Text(hint, Modifier.padding(horizontal=20.dp,vertical = 12.dp),color=bikerColors.onSurfaceVariant,style=MaterialTheme.typography.bodyMedium)
+        key(input,category) {
+            LazyColumn(Modifier.weight(1f)) {
+                if (input.isBlank() && category==null) item {
+                    Column(Modifier.padding(horizontal=8.dp)) { CurrentPosition { choose(Place(it, "Mein Standort")) } }
                 }
-                OutlinedTextField(
-                    value = input,
-                    shape=RoundedCornerShape(18.dp),
-                    leadingIcon={ Glyph(Symbol.Search) },
-                    trailingIcon={
-                        if(input.isNotEmpty()) IconButton(onClick={ input=""; results=null; failed=false; focus.requestFocus() },
-                            modifier=Modifier.semantics { contentDescription="Suche löschen" }) { Glyph(Symbol.Close) }
-                    },
-                    onValueChange = { input = it; results = null; failed = false },
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                    label = { Text("Ort, Adresse oder POI") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() })
-                )
-                if (input.isBlank() && category==null) CurrentPosition { choose(Place(it, "Mein Standort")) }
-                if (slot != null && slot in library.shortcuts) {
-                    TextButton(onClick = { library.assign(slot, null); dismiss() }) {
-                        Text("${slot.title} entfernen")
+                items(quick) { (key,place) ->
+                    Entry(place.name,library.shortcuts[key]?.name,if(key==Shortcut.HOME) Symbol.Home else Symbol.Work,click={ choose(place) })
+                }
+                items(matching) { place -> Entry(place.name,remember(place,towns) { towns.describe(place) },Symbol.Bookmark,click={ choose(place) }) }
+                if (recent.isNotEmpty()) {
+                    item { Heading("Letzte Ziele",Modifier.padding(start=20.dp,top=14.dp,bottom=4.dp)) }
+                    items(recent.take(if(waiting) 12 else 5)) { place ->
+                        Entry(place.name,remember(place,towns) { towns.describe(place) },Symbol.Clock,click={ choose(place) })
                     }
                 }
-                val pinned = if (slot == null) library.shortcuts.map { (key, value) ->
-                    Place(value.position, key.title)
-                } else emptyList()
-                val matching = if(category!=null) emptyList() else (pinned + favorites).filter { it.name.contains(input.trim(), ignoreCase = true) }
-                val recent = if(category!=null) emptyList() else library.history.filter { item ->
-                    item.name.contains(input.trim(), ignoreCase = true) && matching.none { it.position == item.position }
+                fun LazyListScope.cityRows(rows: List<Town>) = items(rows) { city ->
+                    Entry(city.name,"Ort · ${countryName(city.country)}",Symbol.Map,click={ choose(Place(city.point,city.name)) })
                 }
-                val hint = when {
-                    failed -> "Suchdaten konnten nicht geladen werden."
-                    input.trim().length < 2 && category==null -> "Orte weltweit · Adressen und POIs in geladenen Karten"
-                    results == null -> "Suche läuft …"
-                    cities.isNotEmpty() || matching.isNotEmpty() || recent.isNotEmpty() -> null
-                    results.isNullOrEmpty() -> "Kein Treffer. Die Offline-Karte deckt möglicherweise nur einen Teil der Stadt ab."
-                    else -> null
-                }
-                if (hint != null) Text(hint, Modifier.padding(vertical = 12.dp),color=bikerColors.onSurfaceVariant,style=MaterialTheme.typography.bodyMedium)
-                PoiFilters(category) {
-                    category=it
-                    keyboard?.hide()
-                }
-                if (results != null && !failed) {
-                    TextButton(onClick={ keyboard?.hide(); extend() }) {
-                        Glyph(Symbol.Map,18.dp,accent)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Suchgebiet erweitern")
+                val (exact,other) = cities.partition { normalize(it.name)==normalize(input) }
+                cityRows(exact)
+                fun LazyListScope.resultRows(rows: List<Address>) = items(rows) { entry ->
+                    Entry(entry.label,if (entry.category==null) entry.detail else entry.poiDetail(near," zur Kartenmitte"),
+                        symbolFor(entry.category),click={ choose(entry.asPlace()) }) {
+                        if(preview!=null && entry.category!=null) IconAction(Symbol.Map,"Auf Karte ansehen") { preview(entry.asPlace()) }
                     }
                 }
-                key(input,category) {
-                    LazyColumn {
-                        items(matching) { place ->
-                            ListItem(headlineContent = { Text(place.name) }, leadingContent={ Glyph(Symbol.Bookmark,tint=accent) },
-                                modifier = Modifier.clickable { choose(place) })
-                        }
-                        if (recent.isNotEmpty()) item {
-                            Text("Letzte Ziele", Modifier.padding(12.dp), style = MaterialTheme.typography.titleSmall)
-                        }
-                        items(recent.take(5)) { place ->
-                            ListItem(headlineContent = { Text(place.name) }, leadingContent={ Glyph(Symbol.Clock,tint=accent) },
-                                supportingContent = { Text(place.position.coordinates()) },
-                                modifier = Modifier.clickable { choose(place) })
-                        }
-                        fun LazyListScope.cityRows(rows: List<Town>) = items(rows) { city ->
-                            ListItem(headlineContent = { Text(city.name) }, leadingContent={ Glyph(Symbol.Map,tint=accent) },
-                                supportingContent = { Text("Ort · ${city.country}") },
-                                modifier = Modifier.clickable { choose(Place(city.point,city.name)) })
-                        }
-                        val (exact,other) = cities.partition { normalize(it.name)==normalize(input) }
-                        cityRows(exact)
-                        fun LazyListScope.resultRows(rows: List<Address>) = items(rows) { entry ->
-                            ListItem(
-                                headlineContent = { Text(entry.label) }, leadingContent={ Glyph(Symbol.Pin,tint=accent) },
-                                supportingContent = { Text(if (entry.category==null) entry.detail else
-                                    entry.poiDetail(near," zur Kartenmitte")) },
-                                trailingContent = {
-                                    if(preview!=null && entry.category!=null) IconButton(
-                                        onClick={ preview(entry.asPlace()) },
-                                        modifier=Modifier.semantics { contentDescription="Auf Karte ansehen" }
-                                    ) { Glyph(Symbol.Map,21.dp,accent) }
-                                },
-                                modifier = Modifier.clickable { choose(entry.asPlace()) }
-                            )
-                        }
-                        val hits=results.orEmpty()
-                        resultRows(hits.take(5))
-                        cityRows(other)
-                        resultRows(hits.drop(5))
-                    }
+                val hits=results.orEmpty()
+                resultRows(hits.take(5))
+                cityRows(other)
+                resultRows(hits.drop(5))
+                if (results != null && !failed) item {
+                    Entry("Nicht dabei?","Weitere Karten laden und dort suchen",Symbol.Import,click={ keyboard?.hide(); extend() })
+                }
+                if (slot != null && slot in library.shortcuts) item {
+                    Entry("${slot.title} entfernen",null,Symbol.Trash,click={ library.assign(slot, null); dismiss() })
                 }
             }
         }

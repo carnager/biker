@@ -1,6 +1,9 @@
 package de.carnager.biker
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.CancellationException
@@ -79,23 +82,21 @@ fun RouteDownload(areas: List<Area>, estimated: Boolean, towns: Towns?, dismiss:
             running = false
         }
     }
-    AlertDialog(onDismissRequest = dismiss,
-        title = { Text(if (estimated) "Routingdaten fehlen" else "Karten für die Strecke") },
-        text = {
-            Column {
-                if (estimated) Text("Auswahl entlang der Luftlinie. Die tatsächliche Route kann abweichen.")
-                Text(batch.map { a -> towns?.label(a.tile).orEmpty().ifBlank { a.title } }
-                    .distinct().joinToString(" · "))
-                val maps = batch.count { it.needsMap }
-                val roads = batch.count { it.needsRoads }
-                Text("Etwa ${batch.typicalMegabytes()} MB"+(if (maps==0 && roads>0) " Routingdaten" else ""))
-                if (areas.size>batch.size) Text("Zuerst ${batch.size} von ${areas.size} Gebieten. Weitere Pakete einzeln bestätigen.")
-                if (running) { Text(progress); LinearProgressIndicator() }
-                else if (failed) Text("Download unterbrochen. Fertige Gebiete bleiben gespeichert.")
-            }
-        },
-        confirmButton = { if (!running) TextButton(onClick = { running = true }) {
+    Prompt(if (estimated) "Routingdaten fehlen" else "Karten für die Strecke",dismiss,
+        confirm = { if (!running) Button(onClick = { running = true }) {
             Text(if (failed) "Erneut versuchen" else "Herunterladen")
         } },
-        dismissButton = { TextButton(onClick = dismiss) { Text(if (running) "Abbrechen" else "Später") } })
+        cancel = { TextButton(onClick = dismiss) { Text(if (running) "Abbrechen" else "Später") } }) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(batch.map { a -> towns?.label(a.tile).orEmpty().ifBlank { a.title } }
+                .distinct().joinToString(" · "),fontWeight = FontWeight.SemiBold)
+            val maps = batch.count { it.needsMap }
+            val roads = batch.count { it.needsRoads }
+            Text("Etwa ${batch.typicalMegabytes()} MB"+(if (maps==0 && roads>0) " Routingdaten" else ""))
+            if (estimated) Text("Auswahl entlang der Luftlinie. Die tatsächliche Route kann abweichen.")
+            if (areas.size>batch.size) Text("Zuerst ${batch.size} von ${areas.size} Gebieten. Weitere Pakete einzeln bestätigen.")
+            if (running) { Text(progress); LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            else if (failed) Text("Download unterbrochen. Fertige Gebiete bleiben gespeichert.",color = bikerColors.error)
+        }
+    }
 }

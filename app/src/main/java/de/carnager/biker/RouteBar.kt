@@ -73,8 +73,8 @@ internal fun durationText(minutes:Int)=if(minutes<60) "$minutes Min." else "${mi
 @Composable
 internal fun RouteBar(route:Route,strands:List<Strand>,mode:RouteColors,choose:(RouteColors)->Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically) {
-            for(item in RouteColors.entries) FilterChip(selected=item==mode,onClick={choose(item)},label={Text(item.title)})
+        Row(horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
+            for(item in RouteColors.entries) Choice(item.title,item==mode) { choose(item) }
         }
         if(strands.isEmpty()) { Text("Für diese Strecke liegen keine Angaben vor.",fontSize=13.sp); return@Column }
         val parts=strands.groupBy { it.title to it.color }.map { (key,list) -> key to list.sumOf { it.meters } }

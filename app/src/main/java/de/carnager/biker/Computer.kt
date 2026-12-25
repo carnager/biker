@@ -75,13 +75,12 @@ internal fun Computer(ride:Ride,night:Boolean,toggle:()->Unit) {
 @Composable
 internal fun Arrival(ride:Ride,recording:Boolean,finishRecording:()->Unit,close:()->Unit,back:()->Unit) {
     val metrics=ride.metrics
-    AlertDialog(onDismissRequest=close,title={Text("Ziel erreicht")},text={
+    Prompt("Ziel erreicht",close,confirm={Button(onClick=close) {Text("Fertig")}},cancel={TextButton(onClick=back) {Text("Rückweg planen")}}) {
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             ride.destinationName?.let { Text(it,maxLines=2) }
-            Text(tourDistance(metrics.meters)+" · "+elapsed(metrics.millis),style=MaterialTheme.typography.titleLarge)
-            metrics.ascent?.let { Text("Anstieg · ${it.roundToInt()} m") }
-            if(recording) TextButton(onClick=finishRecording) { Text("Separate Aufnahme beenden") }
+            Text(tourDistance(metrics.meters)+" · "+elapsed(metrics.millis),style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold,color=accent)
+            metrics.ascent?.let { Text("${it.roundToInt()} m Anstieg",color=bikerColors.onSurfaceVariant) }
+            if(recording) FilledTonalButton(onClick=finishRecording) { Text("Separate Aufnahme beenden") }
         }
-    },confirmButton={TextButton(onClick=back) {Text("Rückweg planen")}},
-        dismissButton={TextButton(onClick=close) {Text("Fertig")}})
+    }
 }

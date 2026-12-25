@@ -75,20 +75,20 @@ internal fun SimulationPanel(sim:Simulation,following:Boolean,center:()->Unit,
             }) { Glyph(if(following) Symbol.Fit else Symbol.Locate) }
         }
     }
-    if(sim.menu) AlertDialog(onDismissRequest={sim.menu=false},title={Text("Simulation testen")},
-        text={
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("18 km/h · Ohne GPS und Aufzeichnung. Das Tempo ändert nur die Wiedergabe.")
-                val turn=sim.nextTurn()
-                if(turn==null) Text("Keine Abbiegung vor dem nächsten Stopp oder Ziel.",fontSize=14.sp)
-                TextButton(onClick={sim.menu=false;sim.approach(false)},enabled=sim.canTest && turn!=null) {
-                    Text("Zur nächsten Abbiegung")
-                }
-                TextButton(onClick={sim.menu=false;sim.approach(true)},enabled=sim.canTest && turn!=null) {
-                    Text("Abbiegung verpassen")
-                }
-                TextButton(onClick={sim.menu=false;sim.drift()},enabled=sim.canTest) { Text("GPS-Versatz testen") }
-                TextButton(onClick=restart) { Text("Von vorn beginnen") }
+    if(sim.menu) Sheet("Simulation testen",{sim.menu=false}) {
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            val turn=sim.nextTurn()
+            Text(if(turn==null) "Keine Abbiegung vor dem nächsten Stopp oder Ziel."
+                else "18 km/h, ohne GPS und Aufzeichnung. Das Tempo ändert nur die Wiedergabe.",fontSize=14.sp,color=bikerColors.onSurfaceVariant)
+            @Composable fun test(symbol:Symbol,title:String,on:Boolean,run:()->Unit) = FilledTonalButton(onClick=run,enabled=on,
+                modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) {
+                Glyph(symbol,20.dp)
+                Text(title,Modifier.weight(1f).padding(start=12.dp))
             }
-        },confirmButton={TextButton(onClick={sim.menu=false}) { Text("Schließen") }})
+            test(Symbol.Nav,"Zur nächsten Abbiegung",sim.canTest && turn!=null) { sim.menu=false;sim.approach(false) }
+            test(Symbol.Route,"Abbiegung verpassen",sim.canTest && turn!=null) { sim.menu=false;sim.approach(true) }
+            test(Symbol.Locate,"GPS-Versatz testen",sim.canTest) { sim.menu=false;sim.drift() }
+            test(Symbol.Reset,"Von vorn beginnen",true,restart)
+        }
+    }
 }

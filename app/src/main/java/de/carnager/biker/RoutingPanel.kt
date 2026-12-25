@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -51,7 +52,7 @@ private fun TerrainView(route: Route) {
         val low = t.heights.minOf { it.meters }
         val high = t.heights.maxOf { it.meters }
         val span = (high-low).coerceAtLeast(10.0)
-        Text("Höhenprofil   ↑ ${t.climb} m    ↓ ${t.descent} m",style=MaterialTheme.typography.titleMedium)
+        Text("Höhenprofil   ↑ ${t.climb} m    ↓ ${t.descent} m",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
         Canvas(Modifier.fillMaxWidth().height(100.dp)) {
             val path = Path()
             val distance = t.heights.last().distance.coerceAtLeast(1.0)
@@ -73,7 +74,7 @@ private fun TerrainView(route: Route) {
             Text(routeLength(route.meters),style=MaterialTheme.typography.bodySmall)
         }
     } else Text("Höhendaten unvollständig")
-    Text("Wege und Belag",style=MaterialTheme.typography.titleMedium)
+    Text("Wege und Belag",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
     Text("${routeLength(t.cycleMeters)} Radwege und Fahrradstraßen\n${routeLength(t.majorMeters)} Hauptstraßen"+
         if(t.stairs>0) "\n${t.stairs} ${if(t.stairs==1) "Treppe" else "Treppen"} · ${t.stepMeters} m schieben oder tragen" else "")
     for ((kind,metres) in t.surfaces.entries.sortedByDescending { it.value }) {
@@ -91,16 +92,11 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                  apply: (Profile,Preferences,Mark?)->Unit) {
     var selected by remember { mutableStateOf(profile) }
     var draft by remember { mutableStateOf(preferences) }
-    Dialog(onDismissRequest=dismiss, properties=DialogProperties(usePlatformDefaultWidth=false)) {
-        Surface(color=bikerColors.surface,modifier=Modifier.fillMaxSize()) {
-            Column(Modifier.systemBarsPadding().padding(horizontal=16.dp)) {
-                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                    Text("Routenprofil",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
-                    TextButton(onClick=dismiss) { Text("Abbrechen") }
-                }
+    Page("Routenprofil",dismiss) {
+            Column(Modifier.weight(1f).padding(horizontal=20.dp)) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Text("Mein Rad",style=MaterialTheme.typography.titleMedium)
+                    Text("Mein Rad",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
                     BikeChips(draft.bike) { draft=draft.copy(bike=it) }
                     Text(draft.bike.description,style=MaterialTheme.typography.bodySmall)
                     for (choice in Profile.entries) {
@@ -110,7 +106,7 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                             border=if (selected==choice) BorderStroke(1.dp,pine) else null) {
                             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                                 Row(verticalAlignment=Alignment.CenterVertically) {
-                                    Text(choice.title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,color=pine)
+                                    Text(choice.title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold,color=pine)
                                     if (r != null) Text(listOfNotNull(routeLength(r.meters),
                                         "${r.minutes} Min.",
                                         r.terrain?.climb?.let { "↑ $it m" }).joinToString(" · "),fontSize=13.sp)
@@ -131,7 +127,7 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                     if (draft!=preferences && options.isNotEmpty()) Text("Werte vor Änderung der Vorlieben",color=pine)
                     options[selected]?.let { TerrainView(it) }
                     HorizontalDivider()
-                    Text("Für alle Profile meiden",style=MaterialTheme.typography.titleMedium)
+                    Text("Für alle Profile meiden",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
                     @Composable fun Avoid(title: String, on: Boolean, change: (Boolean)->Unit) {
                         Row(Modifier.fillMaxWidth().heightIn(min=44.dp).toggleable(on,role=Role.Checkbox,onValueChange=change),
                             verticalAlignment=Alignment.CenterVertically) {
@@ -150,7 +146,7 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                         Glyph(if(expert) Symbol.Up else Symbol.Down,16.dp)
                     }
                     if(expert) {
-                    Text("Meine Abschnitte",style=MaterialTheme.typography.titleMedium)
+                    Text("Meine Abschnitte",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
                     Text("Zum Auswählen auf der geplanten Route „Bearbeiten“ öffnen. Antippen zum Anzeigen und Ändern.",fontSize=13.sp)
                     for(section in preferences.sections) {
                         val action=if(section.avoid) "Meiden" else "Bevorzugen"
@@ -173,7 +169,7 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                         }
                     }
                     HorizontalDivider()
-                    Text("Persönliche Kartenpunkte",style=MaterialTheme.typography.titleMedium)
+                    Text("Persönliche Kartenpunkte",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
                     Text("Bis zu fünf passende Wunschpunkte dürfen zusammen bis zu 20 % Umweg kosten. Gemiedene Stellen werden im Umkreis von 45 m möglichst umfahren.",style=MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         for (mark in Mark.entries) OutlinedButton(onClick={apply(selected,draft,mark)}) {
@@ -184,18 +180,17 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                         val points = if (mark==Mark.PREFER) draft.preferred else draft.avoided
                         for (point in points) Row(verticalAlignment=Alignment.CenterVertically) {
                             Text("${mark.title} · ${point.coordinates()}",Modifier.weight(1f),fontSize=13.sp)
-                            TextButton(onClick={
+                            IconAction(Symbol.Trash,"Kartenpunkt entfernen",bikerColors.onSurfaceVariant) {
                                 draft=if (mark==Mark.PREFER) draft.copy(preferred=points-point)
                                     else draft.copy(avoided=points-point)
-                            }) { Text("Entfernen") }
+                            }
                         }
                     }
                     }
                 }
-                Button(onClick={apply(selected,draft,null)},modifier=Modifier.fillMaxWidth().padding(vertical=8.dp)) {
+                Button(onClick={apply(selected,draft,null)},modifier=Modifier.fillMaxWidth().padding(vertical=8.dp).heightIn(min=50.dp)) {
                     Text(if (draft!=preferences && options.isNotEmpty()) "Neu berechnen" else "Übernehmen")
                 }
             }
-        }
     }
 }

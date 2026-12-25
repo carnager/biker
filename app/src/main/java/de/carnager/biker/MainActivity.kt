@@ -157,7 +157,7 @@ class MainActivity : ComponentActivity() {
             view.addOnGlyphsErrorListener { f,a,b -> Log.e("Biker", "Error ${f.toList()} $a $b") }
             reload(map)
         }
-        setContent { MaterialTheme(colorScheme = bikerColors) { Planner() } }
+        setContent { BikerStyle { Planner() } }
     }
 
     @Suppress("DEPRECATION")
@@ -425,22 +425,15 @@ class MainActivity : ComponentActivity() {
                 stop={ rideMenu=false;startService(Intent(this,RideService::class.java).setAction(RideService.STOP)) },
                 close={ rideMenu=false })
             ridePoint?.let { point ->
-                run {
-                AlertDialog(onDismissRequest={ridePoint=null},title={Text("Route ändern")},
-                    text={Text("Diese Stelle als Nächstes anfahren oder für diese Fahrt 30 m rund um die Stelle sperren?")},
-                    confirmButton={
-                        TextButton(onClick={
-                            ridePoint=null
-                            requireMap(point) { rideChange(RideService.ADD,Place(point,"Kartenpunkt")) }
-                        }) { Text("Stopp") }
-                    },
-                    dismissButton={
-                        TextButton(onClick={ridePoint=null}) { Text("Abbrechen") }
-                        TextButton(onClick={
-                            ridePoint=null
-                            blocked=true
-                            rideChange(RideService.AVOID,Place(point,"Umleitung"))
-                        }) { Text("Meiden") }
+                Sheet("Was ist hier?",{ridePoint=null}) {
+                    Entry("Hier anhalten","Als nächsten Stopp anfahren",Symbol.Pin,Modifier.heightIn(min=76.dp),inset=0.dp,click={
+                        ridePoint=null
+                        requireMap(point) { rideChange(RideService.ADD,Place(point,"Kartenpunkt")) }
+                    })
+                    Entry("Stelle meiden","30 m im Umkreis für diese Fahrt sperren",Symbol.Barricade,Modifier.heightIn(min=76.dp),inset=0.dp,click={
+                        ridePoint=null
+                        blocked=true
+                        rideChange(RideService.AVOID,Place(point,"Umleitung"))
                     })
                 }
             }
@@ -492,23 +485,23 @@ class MainActivity : ComponentActivity() {
             permission.launch(permissions.toTypedArray())
         }
         interrupted?.takeIf { ride==null }?.let { saved ->
-            AlertDialog(onDismissRequest={},title={ Text("Fahrt fortsetzen?") },
-                text={
-                    Column {
-                        val name=saved.destinationName?.takeUnless { it=="Kartenpunkt" || it=="Mein Standort" }
-                        Text(name ?: saved.destination.coordinates(),fontWeight=FontWeight.Bold,maxLines=2)
-                        val kind=if(saved.route.trackOnly) "GPX-Track" else saved.profile.title
-                        Text("$kind · Zuletzt noch ca. ${tourDistance(saved.route.meters*(1-saved.fraction))}")
-                        saved.remainingStops().firstOrNull()?.let { Text("Nächster Stopp · ${it.name}") }
-                        Text("Beim Fortsetzen wird dein Standort neu bestimmt.")
-                        resumeError?.let { Text(it,color=bikerColors.error) }
-                    }
-                },confirmButton={TextButton(onClick={requestRide()}) { Text("Fortsetzen") }},
-                dismissButton={TextButton(onClick={
+            Prompt("Fahrt fortsetzen?",{},
+                confirm={Button(onClick={requestRide()}) { Text("Fortsetzen") }},
+                cancel={TextButton(onClick={
                     Recovery.clear(noBackupFilesDir)
                     interrupted=null
                     resumeError=null
-                }) { Text("Verwerfen") }})
+                }) { Text("Verwerfen") }}) {
+                Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    val name=saved.destinationName?.takeUnless { it=="Kartenpunkt" || it=="Mein Standort" }
+                    Text(name ?: saved.destination.coordinates(),fontWeight=FontWeight.Bold,maxLines=2)
+                    val kind=if(saved.route.trackOnly) "GPX-Track" else saved.profile.title
+                    Text("$kind · noch etwa ${tourDistance(saved.route.meters*(1-saved.fraction))}")
+                    saved.remainingStops().firstOrNull()?.let { Text("Nächster Stopp · ${it.name}") }
+                    Text("Beim Fortsetzen wird dein Standort neu bestimmt.",color=bikerColors.onSurfaceVariant)
+                    resumeError?.let { Text(it,color=bikerColors.error) }
+                }
+            }
         }
         DisposableEffect(map) {
             val listener = MapLibreMap.OnCameraMoveStartedListener { reason ->
@@ -549,7 +542,8 @@ class MainActivity : ComponentActivity() {
                 if(stop && (end!=null || ride!=null)) addStop(place) else destination(place)
             }
         }
-        if(hub) {
+        // Without a map or a fix there is no place to search around yet.
+        if(hub && (map!=null || ride?.fix!=null)) {
             val target = map?.cameraPosition?.target
             val origin = ride?.fix?.position ?: target?.let { Position(it.longitude,it.latitude) } ?: Position(10.0,49.0)
             TourHub(ride?.route ?: route,ride,origin,addresses,{ type,nearest ->
@@ -659,7 +653,7 @@ class MainActivity : ComponentActivity() {
             Coverage.current=tiles.read()
             catalogDirty=true
         }
-        if (showLibrary) LibraryScreen(library, favorites, dismiss = { showLibrary = false },
+        if (showLibrary) LibraryScreen(library, favorites, towns, dismiss = { showLibrary = false },
             select = { showLibrary = false; destination(it) },
             edit = { editing = it },
             configure = { search = it.title },
@@ -1058,16 +1052,21 @@ class MainActivity : ComponentActivity() {
                     Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal=14.dp,vertical=42.dp),
                         shape=RoundedCornerShape(18.dp),color=if(night) ink else Color.White,
                         contentColor=if(night) Color.White else ink, shadowElevation=6.dp) {
-                        Column(Modifier.padding(horizontal=12.dp,vertical=6.dp)) {
-                            Text(place.name,style=MaterialTheme.typography.titleMedium,maxLines=2)
-                            Row {
-                                if(current==null) TextButton(onClick={usePoint(place,false)}) { Text("Als Ziel") }
+                        Column(Modifier.padding(start=16.dp,end=6.dp,top=4.dp,bottom=10.dp)) {
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                Text(place.name,Modifier.weight(1f),fontSize=17.sp,lineHeight=22.sp,fontWeight=FontWeight.Bold,maxLines=2,
+                                    overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                IconAction(Symbol.Close,"Schließen",LocalContentColor.current) { pin=null }
+                            }
+                            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                if(current==null) Button(onClick={usePoint(place,false)}) {
+                                    Glyph(Symbol.Nav,17.dp); Spacer(Modifier.width(7.dp)); Text("Als Ziel")
+                                }
                                 if((current!=null || end!=null) && current?.route?.trackOnly!=true)
-                                    TextButton(onClick={usePoint(place,true)},
+                                    FilledTonalButton(onClick={usePoint(place,true)},
                                         enabled=current==null || current.fix!=null && !current.updating && !current.guidance.arrived) {
-                                        Text("+ Stopp",color=if(night) Color.White else green)
+                                        Glyph(Symbol.Plus,17.dp); Spacer(Modifier.width(7.dp)); Text("Zwischenstopp")
                                     }
-                                TextButton(onClick={pin=null}) { Text("Schließen",color=if(night) Color.White else green) }
                             }
                         }
                     }
@@ -1162,12 +1161,8 @@ class MainActivity : ComponentActivity() {
                             fit(map,current.route)
                         } else following=true
                     }
-                    if(sim!=null) MaterialTheme(colorScheme=if(night)
-                        darkColorScheme(primary=Color(0xff81e6ca),secondaryContainer=forest,onSecondaryContainer=lime)
-                        else bikerColors) {
-                        SimulationPanel(sim,following,::recenter,
-                            restart={startSimulation(sim.original)},stop=::finishSimulation)
-                    }
+                    if(sim!=null) SimulationPanel(sim,following,::recenter,
+                        restart={startSimulation(sim.original)},stop=::finishSimulation)
                     else GuidancePanel(current,night,following,
                         mute={command(RideService.MUTE)},pause={ command(RideService.PAUSE) },menu={rideMenu=true},center=::recenter)
                 }
@@ -1212,7 +1207,11 @@ class MainActivity : ComponentActivity() {
                 },exit={editor=null})
                 else if (mark != null || pickStop) {
                     Row(Modifier.fillMaxWidth().heightIn(min=145.dp).padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
-                        Text("${mark?.title ?: "Zwischenziel"} · Lange auf die gewünschte Stelle drücken",Modifier.weight(1f))
+                        Badge(Symbol.Pin)
+                        Column(Modifier.weight(1f).padding(horizontal=14.dp)) {
+                            Text(mark?.title ?: "Zwischenziel",fontWeight=FontWeight.Bold,fontSize=17.sp)
+                            Text("Lange auf die gewünschte Stelle drücken",fontSize=14.sp,color=bikerColors.onSurfaceVariant)
+                        }
                         TextButton(onClick={ mark=null; pickStop=false }) { Text("Abbrechen") }
                     }
                 }
@@ -1222,7 +1221,7 @@ class MainActivity : ComponentActivity() {
                     val trip = route
                     var collapsed by remember(start,end,trip!=null,error) { mutableStateOf(false) }
                     val heading = when {
-                        trip != null -> "${tourDistance(trip.meters.toDouble())} · ${durationText(trip.minutes)}"
+                        trip != null -> "${routeLength(trip.meters)} · ${durationText(trip.minutes)}"
                         busy -> "Berechne …"
                         error != null -> "Route prüfen"
                         start==null && end==null -> "Wohin?"
@@ -1283,15 +1282,16 @@ class MainActivity : ComponentActivity() {
                                 onClick={change(end,start,endLabel,startLabel,stops.reversed())}) { Glyph(Symbol.Swap) }
                         }
                     }
-                    if (end!=null && stops.isNotEmpty()) TextButton(onClick={editStops=true},modifier=Modifier.fillMaxWidth(),
-                        contentPadding=PaddingValues(horizontal=10.dp,vertical=0.dp)) {
-                        val named=stops.filter { it.name!=ROUTE_POINT }
-                        Text(if(named.isEmpty()) "◆ ${stops.size} Formpunkte   ›" else "◆ ${named.size} · ${named.joinToString(" → ") { it.name }}   ›",
-                            maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    }
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (end!=null && stops.isEmpty()) TextButton(onClick={ editStops=true }) { Text("+ Zwischenziel") }
+                    FlowRow(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                        if(end!=null) {
+                            val named=stops.filter { it.name!=ROUTE_POINT }
+                            ActionPill(if(stops.isEmpty()) Symbol.Plus else Symbol.Pin,when {
+                                stops.isEmpty() -> "Zwischenziel"
+                                named.isEmpty() -> "${stops.size} Formpunkte"
+                                named.size==1 -> named[0].name.let { if(it.length>24) it.take(23)+"…" else it }
+                                else -> "${named.size} Zwischenziele"
+                            },stops.isNotEmpty()) { editStops=true }
+                        }
                         if(start!=null && start==end) {
                             ActionPill(Symbol.Loop,if(looping!=null) "Suche …" else "Andere Rundtour") {
                                 if(looping==null) findLoop(loopPlan.copy(seed=loopPlan.seed+1))
@@ -1304,8 +1304,16 @@ class MainActivity : ComponentActivity() {
                         if (trip != null && start != null && end != null) {
                             val journey = Journey(Place(start!!, startLabel.orEmpty()), Place(end!!, endLabel.orEmpty()), profile,stops)
                             val saved = library.routes.any { it.sameAs(journey) }
-                            ActionPill(Symbol.Bookmark,if(saved) "Gemerkt" else "Merken",saved) { library.toggleRoute(journey) }
+                            ActionPill(if(saved) Symbol.Check else Symbol.Bookmark,if(saved) "Gemerkt" else "Merken",saved) { library.toggleRoute(journey) }
+                            if(map!=null) {
+                                ActionPill(Symbol.Edit,"Bearbeiten") { if(!downloading) editor=Editor(trip) }
+                                ActionPill(Symbol.Fit,"Übersicht") { fit(map,trip,alternative) }
+                            }
+                            ActionPill(Symbol.Play,"Simulieren") {
+                                if(!downloading) startSimulation(Ride(trip,end ?: trip.points.last(),profile,preferences))
+                            }
                         }
+                        ActionPill(Symbol.Reset,"Neu planen") { change(null,null) }
                     }
                     val hint = when {
                         error != null -> error.orEmpty()
@@ -1313,8 +1321,8 @@ class MainActivity : ComponentActivity() {
                         comparing -> "Weitere Routen werden verglichen …"
                         start == null -> "Start wählen oder lange auf die Karte drücken."
                         end == null -> "Ziel antippen oder lange auf die Karte drücken."
-                        other == null && options.size<Profile.entries.size -> "Keine weitere Strecke verfügbar."
-                        other == null -> "Die Profile unterscheiden sich auf dieser Strecke kaum."
+                        options.size==Profile.entries.size && options.values.all { it.points==trip?.points } ->
+                            "Alle Profile nehmen hier denselben Weg."
                         else -> null
                     }
                     if (gaps.isNotEmpty() && trip==null) {
@@ -1325,20 +1333,8 @@ class MainActivity : ComponentActivity() {
                     } else if(hint==null && other!=null && trip!=null && alternative!=null) {
                         Text("${other.title}: ${alternative.changesFrom(trip,other,profile)}",fontSize=13.sp,lineHeight=18.sp,
                             color=bikerColors.onSurfaceVariant)
-                    } else Text(hint.orEmpty(),fontSize=13.sp,lineHeight=18.sp,
+                    } else if(hint!=null) Text(hint,fontSize=13.sp,lineHeight=18.sp,
                         color=if(error!=null) bikerColors.error else bikerColors.onSurfaceVariant)
-                    if(start!=null || end!=null || error!=null) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.SpaceBetween) {
-                        TextButton(onClick={change(null,null)}) { Glyph(Symbol.Reset,17.dp); Text(" Neu planen") }
-                        if(trip!=null && end!=null) TextButton(onClick={
-                            startSimulation(Ride(trip,end ?: trip.points.last(),profile,preferences))
-                        },enabled=!downloading) { Text("Simulieren") }
-                        if(trip!=null && map!=null) {
-                            TextButton(onClick={editor=Editor(trip)},enabled=!downloading) { Text("Bearbeiten") }
-                            IconButton(onClick={fit(map,trip,alternative)},modifier=Modifier.semantics {
-                                contentDescription="Gesamte Strecke"
-                            }) { Glyph(Symbol.Fit,19.dp) }
-                        }
-                    }
                 }
             }
         }

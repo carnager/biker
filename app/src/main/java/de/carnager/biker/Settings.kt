@@ -9,6 +9,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,8 +35,15 @@ internal fun Context.openVoiceSettings() {
 }
 
 @Composable
-private fun Title(text:String) =
-    Text(text,Modifier.padding(top=18.dp,bottom=2.dp),color=accent,fontWeight=FontWeight.Bold,fontSize=16.sp)
+private fun Block(title:String,content:@Composable ColumnScope.()->Unit) {
+    Heading(title,Modifier.padding(start=4.dp,top=20.dp,bottom=8.dp))
+    Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),color=bikerColors.surfaceContainerLow,contentColor=bikerColors.onSurface) {
+        Column(Modifier.padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp),content=content)
+    }
+}
+
+@Composable
+private fun Note(text:String)=Text(text,fontSize=13.sp,lineHeight=17.sp,color=bikerColors.onSurfaceVariant)
 
 @Composable
 private fun Toggle(title:String,text:String?,on:Boolean,change:(Boolean)->Unit) {
@@ -83,81 +91,80 @@ internal fun SettingsScreen(library:Library,light:Lighting,setLight:(Lighting)->
         }
     }
     pending?.let { text ->
-        AlertDialog(onDismissRequest={pending=null},title={Text("Sicherung einspielen?")},
-            text={Text("Gespeicherte Orte werden ergänzt. Strecken, Verlauf, Vorlieben und Einstellungen werden ersetzt. Karten und Touren bleiben, wie sie sind.")},
-            confirmButton={TextButton(onClick={
-                pending=null
-                if(runCatching { Backup.restore(context,text) }.isSuccess) restored() else toast("Sicherung konnte nicht eingespielt werden.")
-            }) {Text("Einspielen")}},dismissButton={TextButton(onClick={pending=null}) {Text("Abbrechen")}})
+        Confirm("Sicherung einspielen?","Gespeicherte Orte werden ergänzt. Strecken, Verlauf, Vorlieben und Einstellungen werden ersetzt. Karten und Touren bleiben, wie sie sind.",
+            "Einspielen",{pending=null},danger=false) {
+            pending=null
+            if(runCatching { Backup.restore(context,text) }.isSuccess) restored() else toast("Sicherung konnte nicht eingespielt werden.")
+        }
     }
-    Dialog(close,properties=DialogProperties(usePlatformDefaultWidth=false)) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.systemBarsPadding().padding(horizontal=18.dp)) {
-                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                    Text("Einstellungen",Modifier.weight(1f),style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
-                    TextButton(onClick=close) { Text("Fertig") }
+    Page("Einstellungen",close) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=16.dp).padding(bottom=24.dp)) {
+            Block("Mein Rad") {
+                BikeChips(prefs.bike) { library.configure(library.defaultProfile,prefs.copy(bike=it)) }
+                Note(prefs.bike.description+(if(riding) " · gilt ab der nächsten Fahrt" else ""))
+                if(!prefs.bike.carriesNothing) Toggle("Treppen meiden","Nur wenn es keinen anderen Weg gibt, führt die Route über Treppen.",prefs.noSteps) {
+                    library.configure(library.defaultProfile,prefs.copy(noSteps=it))
                 }
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom=24.dp)) {
-                    Title("Mein Rad")
-                    BikeChips(prefs.bike) { library.configure(library.defaultProfile,prefs.copy(bike=it)) }
-                    Text(prefs.bike.description+(if(riding) " · gilt ab der nächsten Fahrt" else ""),fontSize=13.sp)
-                    if(!prefs.bike.carriesNothing) Toggle("Treppen meiden","Nur wenn es keinen anderen Weg gibt, führt die Route über Treppen.",prefs.noSteps) {
-                        library.configure(library.defaultProfile,prefs.copy(noSteps=it))
-                    }
-                    var factor by remember(prefs.bike) { Pace.load(context,prefs.bike); mutableDoubleStateOf(Pace.factor) }
-                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                        val percent=((factor-1)*100).roundToInt()
+                var factor by remember(prefs.bike) { Pace.load(context,prefs.bike); mutableDoubleStateOf(Pace.factor) }
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                    val percent=((factor-1)*100).roundToInt()
+                    Column(Modifier.weight(1f)) {
                         Text("Dein Tempo: "+when {
                             percent==0 -> "wie geschätzt"
                             percent>0 -> "$percent % mehr Zeit als geschätzt"
                             else -> "${abs(percent)} % weniger Zeit als geschätzt"
-                        },Modifier.weight(1f),fontSize=14.sp)
-                        if(factor!=1.0) TextButton(onClick={Pace.reset(context,prefs.bike);factor=1.0}) { Text("Zurücksetzen") }
+                        })
+                        Note("Biker lernt es aus deinen Fahrten und passt die Ankunftszeit an. Gespeichert wird nur diese eine Zahl.")
                     }
-                    Text("Biker lernt es aus deinen Fahrten und passt die Ankunftszeit an. Gespeichert wird nur diese eine Zahl.",
-                        fontSize=13.sp,lineHeight=17.sp,color=bikerColors.onSurfaceVariant)
-                    HorizontalDivider(Modifier.padding(top=12.dp))
-                    Title("Display")
-                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                        for(mode in Lighting.entries) FilterChip(selected=mode==light,onClick={setLight(mode)},label={Text(mode.title)})
-                    }
-                    Toggle("Display beim Navigieren anlassen","Pausen und das Ziel geben es wieder frei.",keep) {
-                        Power.keepOn.value=it; store.edit { putBoolean("keepOn",it) }
-                    }
-                    Toggle("Auf langen Abschnitten dimmen","Vor Abbiegungen und bei Berührung wird es wieder hell. In der Sonne bleibt es hell.",dim) {
-                        Power.adaptiveDisplay.value=it; store.edit { putBoolean("adaptiveDisplay",it) }
-                    }
-                    Toggle("Norden oben","Sonst dreht sich die Karte mit der Fahrtrichtung.",north) { setNorth() }
-                    Text("Nach dem Verschieben zurück zur Position")
-                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                        for(seconds in listOf(0,15,30)) FilterChip(selected=recenter==seconds,onClick={
-                            recenter=seconds; store.edit { putInt("recenter",seconds) }
-                        },label={Text(if(seconds==0) "Nie" else "Nach $seconds s")})
-                    }
-                    HorizontalDivider(Modifier.padding(top=12.dp))
-                    Title("Hinweise unterwegs")
-                    Toggle("Vibration","Links einmal lang, rechts zweimal kurz. Wenden und Kreisverkehr dreimal.",haptics) {
-                        haptics=it; store.edit { putBoolean("vibrate",it) }
-                    }
-                    Text("Ansagen nutzen die deutsche Offline-Stimme von Android.",fontSize=13.sp)
-                    TextButton(onClick={context.openVoiceSettings()}) { Text("Stimme prüfen oder installieren") }
-                    HorizontalDivider()
-                    Title("Akku")
-                    Toggle("Akkusparmodus","Position alle 1–4 Sekunden, je nach Tempo, GPS und nächster Abbiegung.",saver) {
-                        Power.saver.value=it; store.edit { putBoolean("power",it) }
-                    }
-                    HorizontalDivider()
-                    Title("Sicherung")
-                    Text("Orte, Strecken, Vorlieben und dein Tempo als Datei. Touren sicherst du einzeln als GPX.",fontSize=13.sp,lineHeight=17.sp)
-                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick={export.launch("Biker-Sicherung.json")}) { Text("Speichern") }
-                        OutlinedButton(onClick={import.launch(arrayOf("application/json","*/*"))},enabled=!riding) { Text("Einspielen") }
-                    }
-                    HorizontalDivider(Modifier.padding(top=12.dp))
-                    Text("Alles bleibt auf diesem Gerät. Netz braucht Biker nur zum Laden von Karten.\n© OpenStreetMap · ODbL · OpenFreeMap · © OpenMapTiles · GeoNames · BRouter",
-                        Modifier.padding(top=12.dp),fontSize=13.sp,lineHeight=18.sp,color=bikerColors.onSurfaceVariant)
+                    if(factor!=1.0) IconAction(Symbol.Reset,"Tempo zurücksetzen") { Pace.reset(context,prefs.bike);factor=1.0 }
                 }
             }
+            Block("Display") {
+                Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                    for(mode in Lighting.entries) Choice(mode.title,mode==light) { setLight(mode) }
+                }
+                Toggle("Beim Navigieren anlassen","Pausen und das Ziel geben es wieder frei.",keep) {
+                    Power.keepOn.value=it; store.edit { putBoolean("keepOn",it) }
+                }
+                Toggle("Auf langen Abschnitten dimmen","Vor Abbiegungen und bei Berührung wird es wieder hell. In der Sonne bleibt es hell.",dim) {
+                    Power.adaptiveDisplay.value=it; store.edit { putBoolean("adaptiveDisplay",it) }
+                }
+            }
+            Block("Karte unterwegs") {
+                Toggle("Norden oben","Sonst dreht sich die Karte mit der Fahrtrichtung.",north) { setNorth() }
+                Text("Nach dem Verschieben zurück zur Position")
+                Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                    for(seconds in listOf(0,15,30)) Choice(if(seconds==0) "Nie" else "Nach $seconds s",recenter==seconds) {
+                        recenter=seconds; store.edit { putInt("recenter",seconds) }
+                    }
+                }
+            }
+            Block("Hinweise unterwegs") {
+                Toggle("Vibration","Links einmal lang, rechts zweimal kurz. Wenden und Kreisverkehr dreimal.",haptics) {
+                    haptics=it; store.edit { putBoolean("vibrate",it) }
+                }
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Stimme")
+                        Note("Ansagen nutzen die deutsche Offline-Stimme von Android.")
+                    }
+                    FilledTonalButton(onClick={context.openVoiceSettings()}) { Text("Prüfen") }
+                }
+            }
+            Block("Akku") {
+                Toggle("Akkusparmodus","Position alle 1–4 Sekunden, je nach Tempo, GPS und nächster Abbiegung.",saver) {
+                    Power.saver.value=it; store.edit { putBoolean("power",it) }
+                }
+            }
+            Block("Sicherung") {
+                Note("Orte, Strecken, Vorlieben und dein Tempo als Datei. Touren sicherst du einzeln als GPX.")
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(onClick={export.launch("Biker-Sicherung.json")},modifier=Modifier.weight(1f)) { Text("Speichern") }
+                    FilledTonalButton(onClick={import.launch(arrayOf("application/json","*/*"))},enabled=!riding,modifier=Modifier.weight(1f)) { Text("Einspielen") }
+                }
+            }
+            Text("Alles bleibt auf diesem Gerät. Netz braucht Biker nur zum Laden von Karten.\n© OpenStreetMap · ODbL · OpenFreeMap · © OpenMapTiles · GeoNames · BRouter",
+                Modifier.padding(horizontal=4.dp,vertical=16.dp),fontSize=13.sp,lineHeight=18.sp,color=bikerColors.onSurfaceVariant)
         }
     }
 }
@@ -174,9 +181,10 @@ private fun java.io.InputStream.readNBytesCompat(limit:Int):ByteArray {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun BikeChips(bike:Bike,choose:(Bike)->Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-        for(item in Bike.entries) FilterChip(selected=item==bike,onClick={choose(item)},label={Text(item.title)})
+    FlowRow(horizontalArrangement=Arrangement.spacedBy(7.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+        for(item in Bike.entries) Choice(item.title,item==bike) { choose(item) }
     }
 }

@@ -12,7 +12,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,19 +43,15 @@ class Places(context: Context) {
 @Composable
 fun EditPlace(place: Place, saved: Boolean, dismiss: () -> Unit, save: (String?) -> Unit) {
     var name by rememberSaveable { mutableStateOf(place.name) }
-    AlertDialog(onDismissRequest = dismiss,
-        title = { Text(if (saved) "Lesezeichen bearbeiten" else "Lesezeichen speichern") },
-        text = {
-            androidx.compose.foundation.layout.Column {
-                OutlinedTextField(name, { name = it.take(80) }, singleLine = true,
-                    label = { Text("Name") })
-                if (saved) TextButton(onClick = { save(null) }) { Text("Lesezeichen entfernen") }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { save(name.trim()) }, enabled = name.isNotBlank()) { Text("Speichern") }
-        },
-        dismissButton = { TextButton(onClick = dismiss) { Text("Abbrechen") } })
+    Prompt(if (saved) "Lesezeichen bearbeiten" else "Lesezeichen speichern",dismiss,
+        confirm = { Button(onClick = { save(name.trim()) }, enabled = name.isNotBlank()) { Text("Speichern") } },
+        cancel = {
+            if (saved) TextButton(onClick = { save(null) },colors=ButtonDefaults.textButtonColors(contentColor=bikerColors.error)) { Text("Löschen") }
+            TextButton(onClick = dismiss) { Text("Abbrechen") }
+        }) {
+        OutlinedTextField(name, { name = it.take(80) }, singleLine = true, shape = RoundedCornerShape(16.dp),
+            label = { Text("Name") })
+    }
 }
 
 private fun LocationManager.sources()=buildList {
@@ -146,8 +143,9 @@ fun CurrentPosition(iconOnly:Boolean=false, automatic:Boolean=false, choose: (Po
         return
     }
     TextButton(onClick=locate) {
-        if(!waiting) Glyph(Symbol.Start)
-        Text(if (waiting) "GPS wird gesucht · Abbrechen" else "  Mein Standort")
+        if(waiting) CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp) else Glyph(Symbol.Start)
+        Spacer(Modifier.width(10.dp))
+        Text(if (waiting) "GPS wird gesucht · Abbrechen" else "Mein Standort")
     }
-    message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    message?.let { Text(it, Modifier.padding(horizontal=12.dp), style = MaterialTheme.typography.bodySmall) }
 }
