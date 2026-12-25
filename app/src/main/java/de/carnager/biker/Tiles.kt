@@ -64,6 +64,14 @@ internal fun connection(url: String) = (URL(url).openConnection() as HttpURLConn
 class TileStore(private val root: File) {
     val files = File(root, "tiles")
     private val routing = File(root, "routing")
+    init {
+        // Search indexes are derived data. Rebuild them once when their content changes.
+        val version = File(files,"index-version")
+        if (files.isDirectory && runCatching { version.readText() }.getOrNull()!="4") {
+            files.listFiles().orEmpty().filter { it.extension in listOf("points","search-v3") }.forEach { it.delete() }
+            version.writeText("4")
+        }
+    }
     private fun marker(tile: Tile) = File(files, "${tile.id}.ready")
     private fun file(path: String) = File(files, path.replace('/', '-') + ".pbf")
     fun read(): Coverage {
@@ -88,7 +96,7 @@ class TileStore(private val root: File) {
     private class Budget(var remaining: Int = 49_000_000)
 
     private suspend fun download(tile: Tile, budget: Budget, progress: (String) -> Unit) {
-        files.mkdirs()
+        if (files.mkdirs()) File(files,"index-version").writeText("4")
         fun fetch(url: String, emptyAllowed: Boolean = false): ByteArray {
             val http = connection(url)
             try {

@@ -24,6 +24,11 @@ internal val poiCategories = mapOf(
     "playground" to "Spielplatz", "park" to "Park", "stadium" to "Stadion", "zoo" to "Zoo"
 )
 
+// Named settlements from the map. They outrank shops that merely contain the name.
+internal val placeCategories=mapOf("suburb" to "Stadtteil","quarter" to "Stadtteil","neighbourhood" to "Stadtteil",
+    "village" to "Ort","hamlet" to "Ort","isolated_dwelling" to "Ort","town" to "Ort")
+internal val Address.isSettlement get()=category=="Stadtteil" || category=="Ort"
+
 private fun poiKey(text: String) = text.replace('é','e').replace(" ","")
 private val categoryKeys = poiCategories.values.distinct().associateWith { normalize(it).let(::poiKey) }
 
@@ -32,6 +37,8 @@ private val categoryKeys = poiCategories.values.distinct().associateWith { norma
 internal class PoiIndex(private val localities: Set<String>) {
     private class Entry(val key: String, val category: String, val address: Address)
     private val entries = mutableListOf<Entry>()
+    fun quarter(p:Position):String? = entries.filter { it.address.category=="Stadtteil" }
+        .minByOrNull { it.address.position.distance(p) }?.address?.takeIf { it.position.distance(p)<2500 }?.street
 
     fun add(row: String) {
         val (_,name,category,x,y) = row.split('\t')
@@ -63,7 +70,7 @@ internal class PoiIndex(private val localities: Set<String>) {
                 words.all { entry.key.contains(it) || entry.category.contains(it) } -> 6
                 else -> continue
             }
-            matches.add(rank to entry.address)
+            matches.add((if(entry.address.isSettlement && rank<=2) rank-3 else rank) to entry.address)
         }
     }
 }

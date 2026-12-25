@@ -44,7 +44,8 @@ internal object TileAddresses {
         val layers = Vector.parseFrom(bytes).layersList
         val roads = layers.find { it.name=="transportation_name" }
         val points = layers.find { it.name=="poi" }
-        val extent = roads?.extent ?: points?.extent ?: return
+        val places = layers.find { it.name=="place" }
+        val extent = roads?.extent ?: points?.extent ?: places?.extent ?: return
         fun position(x: Int, y: Int, scale: Int = extent) = Position((col+x.toDouble()/scale)*360/16384-180,
             Math.toDegrees(atan(sinh(PI*(1-2*(row+y.toDouble()/scale)/16384)))))
         fun Vector.Layer.tag(f: Vector.Feature, key: String): String {
@@ -74,6 +75,14 @@ internal object TileAddresses {
             val candidates = grid[x/cell to y/cell].orEmpty()
             val s = candidates.minByOrNull { it.distance(x,y) } ?: return null
             return s.name.takeIf { s.distance(x,y) <= meters*unitsPerMeter }
+        }
+        if (poi!=null && places!=null) for (f in places.featuresList) {
+            val type = placeCategories[places.tag(f,"class")] ?: continue
+            val name = places.tag(f,"name").replace(unsafeField," ")
+            if (f.type!=Vector.GeomType.POINT || name.isBlank()) continue
+            f.draw { x,y,_,_,_ ->
+                if (x in 0 until places.extent && y in 0 until places.extent) poi(name,type,position(x,y,places.extent))
+            }
         }
         if (poi!=null && points!=null) {
             val scale = points.extent

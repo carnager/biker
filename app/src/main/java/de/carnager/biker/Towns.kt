@@ -38,6 +38,12 @@ class Towns(input: InputStream) {
             distance(it) - min(8.0, log10(it.population.coerceAtLeast(1).toDouble())*3-11)
         }?.name.orEmpty()
     }
+    // The nearest town, giving larger ones a wider reach.
+    fun near(p:Position):String = nearby(p).filter { it.point.distance(p)<25_000 }.minByOrNull {
+        it.point.distance(p)/1000 - min(6.0,log10(it.population.coerceAtLeast(1).toDouble())*2.5-9)
+    }?.name.orEmpty()
+    fun locate(key:String):Position? = names.indices.filter { names[it]==key || aliases[towns[it].name]==key }
+        .maxByOrNull { towns[it].population }?.let { towns[it].point }
     fun browse(code:String, key:String) = countries[code].orEmpty().filter {
         key.isBlank() || normalize(it.name).startsWith(key) || aliases[it.name]?.startsWith(key)==true
     }

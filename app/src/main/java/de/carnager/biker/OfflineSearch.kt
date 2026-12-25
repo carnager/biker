@@ -15,6 +15,19 @@ internal fun Tile.minimumDistance(origin:Position):Double {
 
 internal class MapIndexes(private val dir:File, private val towns:Towns?, tiles:Set<Tile>) {
     val labels=tiles.associateWith { towns?.label(it).orEmpty().ifBlank { it.id } }
+    private val nearby=tiles.associateWith { towns?.localities(it).orEmpty()+normalize(labels.getValue(it)) }
+    val localities=nearby.values.flatten().toSet()
+    fun belongsTo(tile:Tile,town:String)=town in nearby.getValue(tile)
+    fun town(name:String):Position?=towns?.locate(name)?.takeIf { p ->
+        labels.keys.any { it.center.distance(p)<40_000 }
+    }
+    // Name the quarter from the tile and the town from the gazetteer.
+    fun locality(p:Position):String {
+        val town=towns?.near(p).orEmpty()
+        val tile=Tile.at(p)
+        val quarter=if(tile in labels) runCatching { pois(tile).quarter(p) }.getOrNull() else null
+        return listOfNotNull(quarter?.takeIf { it!=town },town.ifBlank { null }).joinToString(", ")
+    }
     // A long holiday itinerary can have hundreds of installed tiles. Retain
     // recently used tiles only, with separate budgets for streets and POIs.
     private val poiCache=LinkedHashMap<Tile,PoiIndex>(16,.75f,true)
