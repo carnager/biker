@@ -73,6 +73,7 @@ tasks.named('preBuild') {
 
 // Route tests also depend on generated profiles and the local map extract.
 tasks.withType(Test).configureEach {
+    maxParallelForks = 4
     inputs.files(fileTree("generated/assets") {
         include "*.brf", "*.rd5", "*.tsv", "lookups.dat"
     })

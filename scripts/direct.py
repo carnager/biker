@@ -13,6 +13,7 @@ switches = """
 assign flat = false
 assign smooth = false
 assign quiet = false
+assign rugged = false
 """
 weights = """
 assign bikeway = or highway=cycleway or bicycle_road=yes or cyclestreet=yes
@@ -25,8 +26,8 @@ assign costfactor =
   if and and equal accesspenalty 0 equal onewaypenalty 0
     and lesser costfactor 9999 not or highway=steps route=ferry
   then min 9998
-    add ( if stones then ( if smooth then 4 else {stones} )
-          else if rough then ( if smooth then 3 else {rough} ) else 0 )
+    add ( if stones then ( if rugged then 0 else if smooth then 4 else {stones} )
+          else if rough then ( if rugged then 0 else if smooth then 3 else {rough} ) else 0 )
     add ( if and arterial not trackside then ( if quiet then 5 else {traffic} )
           else if and highway=tertiary quiet then 1 else 0 )
     add ( if or bikeway trackside then 0 else {ordinary} )

@@ -15,7 +15,7 @@ internal class RideArchive(root: File) {
     private val routeFile = File(root,"active-ride")
     private val progressFile = File(root,"active-progress")
     private var id = ""
-    private var version=2
+    private var version=3
     private fun File.replace(write: DataOutputStream.()->Unit) {
         val temp = File(parentFile,"$name.tmp")
         try {
@@ -53,7 +53,7 @@ internal class RideArchive(root: File) {
         val r=ride.route
         val prefs=ride.preferences
         routeFile.replace {
-            writeInt(2)
+            writeInt(3)
             writeUTF(key)
             writeUTF(ride.profile.name)
             point(ride.destination)
@@ -89,9 +89,13 @@ internal class RideArchive(root: File) {
                 writeBoolean(section.avoid)
                 writeBoolean(section.learned)
             }
+            writeUTF(prefs.bike.name)
+            writeBoolean(prefs.noSteps)
+            writeInt(r.times.size)
+            r.times.forEach { writeFloat(it) }
             progress(ride,now)
         }
-        version=2
+        version=3
         id=key
         progressFile.delete()
     }
@@ -116,7 +120,7 @@ internal class RideArchive(root: File) {
         return try {
             val original=DataInputStream(routeFile.inputStream().buffered()).use { source ->
                 with(source) {
-                    version=readInt().also { require(it in 1..2) }
+                    version=readInt().also { require(it in 1..3) }
                     id=readUTF()
                     val profile=Profile.valueOf(readUTF())
                     val end=point()
@@ -134,7 +138,10 @@ internal class RideArchive(root: File) {
                     val sections=if(version==1) emptyList() else List(count(10000)) {
                         RoadSection(points().also { require(it.size>=2) },readBoolean(),readBoolean())
                     }
-                    state(Ride(route,end,profile,prefs.copy(sections=sections),destinationName=name,
+                    val bike=if(version>=3) Bike.valueOf(readUTF()) else Bike.CITY
+                    val noSteps=version>=3 && readBoolean()
+                    val times=if(version>=3) List(count(500_000)) { readFloat() } else emptyList()
+                    state(Ride(route.copy(times=times),end,profile,prefs.copy(sections=sections,bike=bike,noSteps=noSteps),destinationName=name,
                         origin=origin,sessionId=session))
                 }
             }

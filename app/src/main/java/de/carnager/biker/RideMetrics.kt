@@ -42,7 +42,7 @@ internal class Meter(initial:Metrics) {
 }
 
 internal fun pulse(guide:Guidance):LongArray? {
-    if(guide.announcement==null || guide.text!=guide.announcement) return null
+    if(guide.announcement==null || !guide.act && guide.text!=guide.announcement) return null
     return when(guide.arrow) {
         "←","↖","↙" -> longArrayOf(0,350)
         "→","↗","↘" -> longArrayOf(0,145,120,145)

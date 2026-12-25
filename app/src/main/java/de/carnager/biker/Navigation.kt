@@ -3,14 +3,26 @@ package de.carnager.biker
 import kotlin.math.*
 
 data class Turn(val index: Int, val arrow: String, val text: String)
+// Shaping points steer a route but are not places where the rider wants to stop.
+const val ROUTE_POINT = "Routenpunkt"
+internal val Stop.silent get() = place.name == ROUTE_POINT
 data class Fix(val position: Position, val accuracy: Double, val time: Long, val bearing: Double? = null,
                val speed:Double?=null, val bearingAccuracy:Double?=null,val elevation:Double?=null)
 data class Guidance(
     val text: String, val arrow: String = "", val distance: Int? = null,
     val remaining: Int? = null, val reroute: Boolean = false, val arrived: Boolean = false,
     val announcement: String? = null,
-    val then:Turn?=null, val thenMeters:Int?=null, val needsRoads:Boolean=false
+    val then:Turn?=null, val thenMeters:Int?=null, val needsRoads:Boolean=false,
+    val street:String?=null, val seconds:Int?=null, val act:Boolean=false,
+    // Last confirmed guidance. Shown greyed out and never spoken while unsure.
+    val held:Guidance?=null
 )
+
+internal fun spokenDistance(m:Int) = if(m>=1000) {
+    val tenths=(m/100.0).roundToInt()
+    if(tenths%10==0) (if(tenths==10) "einen Kilometer" else "${tenths/10} Kilometer")
+    else "${tenths/10},${tenths%10} Kilometer"
+} else "${(m/10.0).roundToInt()*10} Meter"
 
 private fun Position.longitudeScale() = 111320 * cos(Math.toRadians(lat))
 fun Position.distance(other: Position) = hypot((lon-other.lon)*longitudeScale(), (lat-other.lat)*111250)
@@ -36,6 +48,18 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
         fraction=savedFraction
         resumeHint=savedFraction*lengths.last()
     }
+    @Volatile var names:Map<Int,String> = emptyMap()
+    private var last:Guidance?=null
+    private fun unsure(text:String, remaining:Int?=null, reroute:Boolean=false, needsRoads:Boolean=false) =
+        Guidance(text,remaining=remaining,reroute=reroute,needsRoads=needsRoads,held=last)
+    // The engine knows how long every climb takes. Average speed does not.
+    private fun secondsLeft(edge:Int,t:Double,left:Double):Int? {
+        if(route.trackOnly || route.seconds<=0) return null
+        val times=route.times
+        if(times.size!=points.size) return (route.seconds*left/lengths.last().coerceAtLeast(1.0)).roundToInt()
+        return (times.last()-times[edge-1]-t*(times[edge]-times[edge-1])).roundToInt().coerceAtLeast(0)
+    }
+    private var grouped=-1
     private var speed:Double?=null
     private var progress: Double? = null
     private var offStart: Fix? = null
@@ -50,7 +74,7 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
     fun lost(): Guidance {
         offStart = null
         misses = 0
-        return Guidance("Warte auf genaues GPS")
+        return unsure("Warte auf genaues GPS")
     }
 
     fun update(fix: Fix): Guidance {
@@ -68,7 +92,11 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
         val prev = progress
         val nextStop = route.stops.getOrNull(visited)
         val first = route.stops.getOrNull(visited-1)?.index ?: 0
-        val limit=nextStop?.index ?: points.lastIndex
+        val nextPause=route.stops.drop(visited).firstOrNull { !it.silent }
+        // A loop starts where it ends. Search only its first leg until matched.
+        val limit=(if(prev==null) nextStop else nextPause)?.index ?: points.lastIndex
+        var edge=1
+        var edgeT=0.0
         val window=40+(fix.time-lastMatch)*.018
         // Include both boundary segments. Lost matches expand the search naturally.
         fun indexAt(distance:Double):Int {
@@ -100,6 +128,8 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
             if (score < best) {
                 best = score
                 along = candidate
+                edge=i
+                edgeT=t
                 matchedFraction=(projected[i-1]+t*(projected[i]-projected[i-1]))/projected.last().coerceAtLeast(.01)
             }
         }
@@ -118,7 +148,7 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
             if(Square.at(fix.position) !in Coverage.current.roads) {
                 offStart=null
                 misses=0
-                return Guidance("Abseits der Route · Routingdaten fehlen",needsRoads=true)
+                return unsure("Abseits der Route · Routingdaten fehlen",needsRoads=true)
             }
             // Isolated jumps and drift at a light must not restart guidance.
             // A small parallel offset needs longer evidence than a clear departure.
@@ -135,7 +165,7 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
             val ambiguous = !reversing && nearest < max(28.0,accuracy*2.5)
             val moving = distance >= max(if (ambiguous) 30.0 else 12.0,accuracy*2)
             val confirmed = misses >= 3 && moving && elapsed >= (if (ambiguous) 10000L else 4000L)
-            return Guidance("Strecke wird geprüft", reroute = confirmed)
+            return unsure("Strecke wird geprüft", reroute = confirmed)
         }
         resumeHint=null
         lastMatch = fix.time
@@ -144,36 +174,53 @@ class Navigator(private val route: Route, private val routedFrom: Position? = nu
         progress = along
         fraction=matchedFraction.coerceIn(0.0,1.0)
         val left = (lengths.last()-along).roundToInt()
-        if (nextStop != null && lengths[nextStop.index]-along <= 18 &&
-            fix.position.distance(points[nextStop.index]) <= 22) {
+        while (route.stops.getOrNull(visited)?.let { it.silent && lengths[it.index]-along<=5 }==true) visited++
+        val seconds=secondsLeft(edge,edgeT,lengths.last()-along)
+        if (nextPause != null && route.stops[visited]===nextPause && lengths[nextPause.index]-along <= 18 &&
+            fix.position.distance(points[nextPause.index]) <= 22) {
             visited++
-            return Guidance("Zwischenziel erreicht", "✓", remaining=left, announcement="Zwischenziel erreicht")
+            return Guidance("Zwischenziel erreicht", "✓", remaining=left, seconds=seconds, announcement="Zwischenziel erreicht")
         }
-        if (nextStop == null && left <= 15 && fix.position.distance(points.last()) <= 18)
-            return Guidance("Ziel erreicht", "✓", remaining = 0, arrived = true)
+        if (visited == route.stops.size && left <= 15 && fix.position.distance(points.last()) <= 18)
+            return Guidance("Ziel erreicht", "✓", remaining = 0, arrived = true, announcement = "Ziel erreicht")
         if (route.trackOnly) return Guidance("GPX-Track folgen",remaining=left)
         val turn = route.turns.firstOrNull { it.index > first && lengths[it.index] >= along-4 &&
-            (nextStop == null || it.index < nextStop.index) }
-            ?: nextStop?.let { Turn(it.index, "◆", "Stopp · ${it.place.name}") }
+            (nextPause == null || it.index < nextPause.index) }
+            ?: nextPause?.let { Turn(it.index, "◆", "Stopp · ${it.place.name}") }
             ?: Turn(points.lastIndex, "◎", "Ziel")
         val meters = (lengths[turn.index]-along).roundToInt().coerceAtLeast(0)
         val prepare=speed?.let { (it*14).roundToInt().coerceIn(45,180) } ?: 100
         val act=speed?.let { (it*4).roundToInt().coerceIn(14,48) } ?: 23
         val following=if(meters<=prepare) route.turns.firstOrNull {
-            it.index>turn.index && (nextStop==null || it.index<nextStop.index) &&
+            it.index>turn.index && (nextPause==null || it.index<nextPause.index) &&
                 lengths[it.index]-lengths[turn.index]<=max(70,prepare)
         } else null
         val level = when { meters <= act -> 2; meters <= prepare -> 1; else -> 0 }
+        val street=names[turn.index]
+        val instruction=turn.text+(street?.let { " auf $it" } ?: "")
+        var ahead:String?=null
         if (turn.index > announced) {
+            if(announced>=0 && meters>=1000) ahead="Der Strecke ${spokenDistance(meters)} folgen"
             announced = turn.index
-            stage = 0
+            // This turn was already announced together with the previous one.
+            stage = if(turn.index==grouped) 1 else 0
         }
+        val gap=following?.let { lengths[it.index]-lengths[turn.index] }
         val speech = if (turn.index == announced && level > stage) {
             stage = level
-            if (level == 2) turn.text else "In ${(meters/10.0).roundToInt()*10} Metern. ${turn.text}"
-        } else null
+            when {
+                level == 1 -> "In ${(meters/10.0).roundToInt()*10} Metern. $instruction"
+                turn.arrow == "◎" -> null
+                gap != null && gap <= max(35.0,(speed ?: 5.0)*6) -> {
+                    grouped=following.index
+                    "$instruction, dann ${following.text.replaceFirstChar(Char::lowercase)}"
+                }
+                else -> instruction
+            }
+        } else ahead
         return Guidance(turn.text, turn.arrow, meters, left, announcement = speech,then=following,
-            thenMeters=following?.let { (lengths[it.index]-lengths[turn.index]).roundToInt() })
+            thenMeters=gap?.roundToInt(),street=street,seconds=seconds,act=speech!=null && speech!==ahead && level==2)
+            .also { last=it.copy(announcement=null) }
     }
 }
 

@@ -21,7 +21,8 @@ data class Position(val lon: Double, val lat: Double) : java.io.Serializable {
 data class Stop(val index: Int, val place: Place)
 
 data class Route(val points: List<Position>, val meters: Int, val seconds: Int, val turns: List<Turn> = emptyList(),
-                 val terrain: Terrain? = null, val via: List<Position> = emptyList(), val stops: List<Stop> = emptyList(), val trackOnly: Boolean = false)
+                 val terrain: Terrain? = null, val via: List<Position> = emptyList(), val stops: List<Stop> = emptyList(), val trackOnly: Boolean = false,
+                 val times: List<Float> = emptyList())
 
 enum class Profile(val title: String, val description: String) {
     EVERYDAY("Alltag","Radwege und Fahrradstraßen bevorzugen"),
@@ -30,9 +31,20 @@ enum class Profile(val title: String, val description: String) {
     SPORT("Sportlich","Glatter Belag, Anstiege erlaubt · 165 W")
 }
 
+// Rider and bike figures feed the engine's speed model. Rough values, refined by Pace.
+enum class Bike(val title:String, val description:String, val mass:Int, val power:Int, val rolling:Double) {
+    CITY("Stadt & Trekking","Ausgewogen",90,100,.01),
+    EBIKE("E-Bike","Schneller bergauf, keine Treppen",110,160,.011),
+    ROAD("Rennrad","Nur glatte Beläge",85,140,.006),
+    GRAVEL("Gravel & MTB","Naturwege willkommen",90,115,.011),
+    CARGO("Lastenrad & Anhänger","Schwer beladen, keine Treppen",150,110,.012);
+    val carriesNothing get()=this==EBIKE || this==CARGO
+}
+
 data class Preferences(val flat: Boolean = false, val smooth: Boolean = false, val quiet: Boolean = false,
                        val preferred: List<Position> = emptyList(), val avoided: List<Position> = emptyList(),
-                       val blocked: List<Position> = emptyList(), val sections: List<RoadSection> = emptyList())
+                       val blocked: List<Position> = emptyList(), val sections: List<RoadSection> = emptyList(),
+                       val bike: Bike = Bike.CITY, val noSteps: Boolean = false)
 
 data class Options(val everyday: Route, val direct: Route, val relaxed: Route, val sport: Route) {
     val distinct get() = everyday.points != direct.points
@@ -121,26 +133,43 @@ object Router {
         return baseline
     }
 
-    private var lastSwitches: List<Boolean>? = null
+    private var lastSwitches: Map<String,String>? = null
 
-    @Synchronized
+    private fun parameters(prefs:Preferences,file:String,steps:Boolean):Map<String,String> {
+        fun flag(on:Boolean)=if(on) "1" else "0"
+        val power=prefs.bike.power*(if(file.startsWith("sport")) 1.65 else 1.0)
+        return mapOf("flat" to flag(prefs.flat),"smooth" to flag(prefs.smooth || prefs.bike==Bike.ROAD),
+            "quiet" to flag(prefs.quiet),"rugged" to flag(prefs.bike==Bike.GRAVEL && !prefs.smooth),
+            "allow_steps" to flag(steps),"bikerPower" to power.toString(),
+            "totalMass" to prefs.bike.mass.toString(),"C_r" to prefs.bike.rolling.toString())
+    }
+
+    // Prefer a route without stairs. Accept them only where nothing else connects.
     internal fun calculate(directory: File, start: Position, end: Position, file: String,
                            prefs: Preferences = Preferences(), via: List<Position> = emptyList(),
                            stops: List<Place> = emptyList(), baseline: Route? = null, course: Double? = null, behind: Position? = null): Route {
+        fun run(steps:Boolean)=calculate(directory,start,end,file,prefs,via,stops,baseline,course,behind,steps)
+        if(!prefs.noSteps && !prefs.bike.carriesNothing) return run(true)
+        return try { run(false) } catch(_:IllegalStateException) { run(true) }
+    }
+
+    @Synchronized
+    private fun calculate(directory: File, start: Position, end: Position, file: String,
+                           prefs: Preferences, via: List<Position>, stops: List<Place>, baseline: Route?,
+                           course: Double?, behind: Position?, steps: Boolean): Route {
         val roads=Coverage.current.roads
         require(Square.at(start) in roads && Square.at(end) in roads &&
             stops.all { Square.at(it.position) in roads } && (start != end || stops.isNotEmpty()))
         // BRouter 1.7.11 sums the parameter hashes. Swapping two flags can
         // otherwise reuse a compiled profile with different preferences.
-        val switches = listOf(prefs.flat,prefs.smooth,prefs.quiet)
+        val switches = parameters(prefs,file,steps)
         if (switches != lastSwitches) {
             btools.router.ProfileCache.setSize(1)
             lastSwitches = switches
         }
         val context = RoutingContext().apply {
             localFunction = File(directory, file).absolutePath
-            keyValues = mapOf("flat" to (if (prefs.flat) "1" else "0"), "smooth" to (if (prefs.smooth) "1" else "0"),
-                "quiet" to (if (prefs.quiet) "1" else "0"))
+            keyValues = switches
             val zones = (prefs.avoided.map { p ->
                 p.waypoint("nogo45").apply { isNogo = true; radius = 45.0; nogoWeight = 12.0 }
             } + prefs.blocked.map { p ->
@@ -191,7 +220,8 @@ object Router {
             }
         }
         return Route(path,
-            track.distance, track.nodes.last().time.roundToInt(), track.turns(), track.terrain(path), via, scheduled
+            track.distance, track.nodes.last().time.roundToInt(), track.turns(), track.terrain(path), via, scheduled,
+            times=track.nodes.map { it.time.toFloat() }
         )
     }
 }

@@ -69,7 +69,7 @@ class CourseTest {
     }
     @Test fun actionCueAdaptsToSpeed() {
         fun cue(speed:Double)=Navigator(route).update(Fix(at(265),4.0,1000,0.0,speed)).announcement
-        assertEquals("Links",cue(10.0))
+        assertEquals("Links, dann rechts",cue(10.0))
         assertTrue(cue(3.0)!!.startsWith("In "))
     }
 }

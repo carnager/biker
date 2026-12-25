@@ -117,6 +117,29 @@ internal object TileAddresses {
         }
     }
 
+    // Named road pieces of one zoom-14 tile in geographic coordinates.
+    internal fun roads(bytes:ByteArray,col:Int,row:Int,emit:(String,Position,Position)->Unit) {
+        if(bytes.isEmpty()) return
+        val layer=Vector.parseFrom(bytes).layersList.find { it.name=="transportation_name" } ?: return
+        val nameKey=layer.keysList.indexOf("name")
+        val refKey=layer.keysList.indexOf("ref")
+        val classKey=layer.keysList.indexOf("class")
+        fun position(x:Int,y:Int)=Position((col+x.toDouble()/layer.extent)*360/16384-180,
+            Math.toDegrees(atan(sinh(PI*(1-2*(row+y.toDouble()/layer.extent)/16384)))))
+        for(f in layer.featuresList) {
+            var name=""
+            var ref=""
+            var type=""
+            for(i in 0 until f.tagsCount step 2) {
+                val value=layer.getValues(f.getTags(i+1)).stringValue.trim()
+                when(f.getTags(i)) { nameKey -> name=value; refKey -> ref=value; classKey -> type=value }
+            }
+            val label=name.ifBlank { ref }
+            if(label.isBlank() || type in listOf("rail","ferry","transit")) continue
+            f.draw { x,y,dx,dy,line -> if(line) emit(label,position(x-dx,y-dy),position(x,y)) }
+        }
+    }
+
     fun index(dir: File, tile: Tile): File {
         val file = File(dir,"${tile.id}.search-v3")
         if (file.exists()) return file

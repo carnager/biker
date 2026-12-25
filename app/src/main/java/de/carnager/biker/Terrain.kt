@@ -8,10 +8,39 @@ enum class SurfaceKind(val title: String) {
     PAVED("Asphalt / befestigt"), STONES("Pflaster"), GRAVEL("Schotter / Natur"), OTHER("Sonstige"), UNKNOWN("Unbekannt")
 }
 
+// How it feels to ride there. Based on mapped road type, cycle infrastructure
+// and the traffic estimate that BRouter derives from OSM.
+enum class Comfort(val title:String,val color:String) {
+    PATH("Radweg / autofrei","#0f9d6b"), QUIET("Ruhige Straße","#7dbb3c"),
+    MIXED("Mäßiger Verkehr","#f0a11c"), BUSY("Viel Verkehr","#d43d2f")
+}
+
+internal val majorRoads=setOf("primary","primary_link","secondary","secondary_link","trunk","trunk_link")
+private val sides=listOf("cycleway","cycleway:left","cycleway:right","cycleway:both")
+internal fun Map<String,String>.hasTrack()=sides.any { this[it]=="track" }
+internal fun Map<String,String>.isBikeway():Boolean {
+    val road=this["highway"]
+    return road=="cycleway" || this["bicycle_road"]=="yes" || this["cyclestreet"]=="yes" || hasTrack() ||
+        road in setOf("path","footway","track") && this["bicycle"]=="designated"
+}
+internal fun Map<String,String>.comfort():Comfort {
+    val road=this["highway"]
+    val lane=sides.any { this[it] in setOf("lane","share_busway") }
+    val traffic=this["estimated_traffic_class"]?.toIntOrNull()
+    return when {
+        isBikeway() || road==null || road in setOf("path","footway","track","pedestrian","steps","bridleway") -> Comfort.PATH
+        road in majorRoads -> if(lane || traffic!=null && traffic<=2) Comfort.MIXED else Comfort.BUSY
+        road.startsWith("tertiary") -> if((traffic ?: 0)>=5 && !lane) Comfort.BUSY else Comfort.MIXED
+        (traffic ?: 0)>=5 -> Comfort.MIXED
+        else -> Comfort.QUIET
+    }
+}
+
 data class Height(val distance: Double, val meters: Double)
 data class Terrain(val climb: Int?, val descent: Int?, val heights: List<Height>,
                    val surfaces: Map<SurfaceKind,Int>, val cycleMeters: Int, val majorMeters: Int,
-                   val edges:List<SurfaceKind> = emptyList())
+                   val edges:List<SurfaceKind> = emptyList(), val comfort:List<Comfort> = emptyList(),
+                   val calmMeters:Int=0, val stepMeters:Int=0, val stairs:Int=0)
 
 internal fun OsmTrack.terrain(points: List<Position>): Terrain {
     val heights = mutableListOf<Height>()
@@ -21,6 +50,12 @@ internal fun OsmTrack.terrain(points: List<Position>): Terrain {
     var cycle = 0.0
     var major = 0.0
     var previous = ""
+    val feel=MutableList(points.size-1) { Comfort.QUIET }
+    var calm=0.0
+    var steps=0.0
+    var stairs=0
+    var onSteps=false
+    var comfort=Comfort.QUIET
     var kind = SurfaceKind.UNKNOWN
     var bike = false
     var arterial = false
@@ -34,9 +69,11 @@ internal fun OsmTrack.terrain(points: List<Position>): Terrain {
             previous = tags
             val fields = tags.split(' ').associate { it.substringBefore('=') to it.substringAfter('=') }
             val road = fields["highway"]
-            bike = road=="cycleway" || fields["bicycle_road"]=="yes" || fields["cyclestreet"]=="yes" ||
-                (road in setOf("path","footway","track") && fields["bicycle"]=="designated")
-            arterial = road in setOf("primary","primary_link","secondary","secondary_link","trunk","trunk_link")
+            bike = fields.isBikeway()
+            arterial = road in majorRoads
+            comfort=fields.comfort()
+            if(road=="steps" && !onSteps) stairs++
+            onSteps=road=="steps"
             kind = when (fields["surface"]) {
                 null,"" -> SurfaceKind.UNKNOWN
                 "paved","asphalt","concrete" -> SurfaceKind.PAVED
@@ -46,6 +83,9 @@ internal fun OsmTrack.terrain(points: List<Position>): Terrain {
             }
         }
         edges[i-1]=kind
+        feel[i-1]=comfort
+        if(comfort<=Comfort.QUIET) calm+=length
+        if(onSteps) steps+=length
         lengths[kind] = (lengths[kind] ?: 0.0) + length
         if (bike) cycle += length
         if (arterial) major += length
@@ -53,5 +93,6 @@ internal fun OsmTrack.terrain(points: List<Position>): Terrain {
     fun meters(d: Double) = (d*distance/total.coerceAtLeast(1.0)).roundToInt()
     val complete = heights.size == nodes.size && heights.size > 1
     return Terrain(ascend.takeIf { complete }, (ascend-plainAscend).coerceAtLeast(0).takeIf { complete },
-        if (complete) heights else emptyList(), lengths.mapValues { meters(it.value) }, meters(cycle), meters(major),edges)
+        if (complete) heights else emptyList(), lengths.mapValues { meters(it.value) }, meters(cycle), meters(major),edges,
+        feel,meters(calm),meters(steps),stairs)
 }

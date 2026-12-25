@@ -7,7 +7,11 @@ internal fun planOrder(selected: Profile) = listOf(selected) + Profile.entries.f
 
 // Only Sport uses a different rider power in the bundled routing profiles.
 internal val Profile.watts get() = if (this==Profile.SPORT) 165 else 100
-internal val Route.minutes get() = (seconds/60.0).roundToInt().coerceAtLeast(1)
+internal val Route.minutes get() = (seconds*Pace.factor/60.0).roundToInt().coerceAtLeast(1)
+// Share of the route away from noticeable car traffic.
+internal val Route.calmShare get() = terrain?.takeIf { it.comfort.isNotEmpty() }?.let {
+    (100.0*it.calmMeters/meters.coerceAtLeast(1)).roundToInt().coerceAtMost(100)
+}
 internal val Route.cycleShare get() = terrain?.let { (100.0*it.cycleMeters/meters.coerceAtLeast(1)).roundToInt() }
 
 internal fun routeLength(m:Int) =
@@ -28,15 +32,15 @@ internal fun Route.differsFrom(base:Route):Boolean {
 internal fun Map<Profile,Route>.bestAlternative(selected:Profile):Profile? {
     val base = this[selected] ?: return null
     return entries.filter { it.key!=selected && it.value.differsFrom(base) }
-        .maxByOrNull { (choice,r) ->
+        .map { (choice,r) ->
             val a=base.terrain
             val b=r.terrain
             val climb=if (a?.climb!=null && b?.climb!=null) a.climb-b.climb else 0
             val roads=if (a!=null && b!=null) (a.majorMeters-b.majorMeters)/200.0 +
                 (r.cycleShare!!-base.cycleShare!!)/10.0 else 0.0
             val time=if (choice.watts==selected.watts) (base.seconds-r.seconds)/60.0 else 0.0
-            time + (base.meters-r.meters)/650.0 + roads + climb/12.0
-        }?.key
+            choice to time + (base.meters-r.meters)/650.0 + roads + climb/12.0
+        }.filter { it.second>=1.0 }.maxByOrNull { it.second }?.first
 }
 
 internal fun Route.changesFrom(base:Route, profile:Profile, selected:Profile):String {

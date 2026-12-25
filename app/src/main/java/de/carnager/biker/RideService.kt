@@ -7,12 +7,16 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.*
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.os.*
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 import java.util.Locale
+import kotlin.math.max
 
 data class Ride(
     val route: Route,
@@ -31,8 +35,19 @@ data class Ride(
     val origin:Position=route.points.first(),
     val metrics:Metrics=Metrics(),
     val paused:Boolean=false,
-    val sessionId:String=""
+    val sessionId:String="",
+    val pace:Double=1.0,
+    val voiceMissing:Boolean=false
 )
+
+// Confirmed guidance, or the last one while the position is being checked.
+val Ride.steady get()=guidance.held ?: guidance
+fun Ride.minutesLeft():Long? {
+    val g=steady
+    val seconds=g.seconds ?: g.remaining?.takeIf { route.meters>0 && !route.trackOnly }
+        ?.let { (route.seconds.toDouble()*it/route.meters).toInt() } ?: return null
+    return Math.round(seconds*pace/60).coerceAtLeast(1)
+}
 
 fun Ride.remainingStops() = route.stops.drop(visited).map { it.place }
 
@@ -76,6 +91,10 @@ class RideService : Service(), LocationListener {
 
     private var course=CourseTracker()
     private var meter=Meter(Metrics())
+    private var pace=PaceMeter()
+    private var naming:Job?=null
+    private var retries=0
+    private val streets by lazy { StreetNames(File(noBackupFilesDir,"tiles")) }
     private val learning by lazy { Learning(this) }
     private val deviation=Deviation()
     private val vibrator by lazy {
@@ -101,6 +120,34 @@ class RideService : Service(), LocationListener {
     }
 
     override fun onBind(intent: Intent?) = null
+
+    // Names arrive shortly after the route. Guidance never waits for them.
+    private fun nameTurns(target:Navigator,route:Route) {
+        naming?.cancel()
+        naming=scope.launch {
+            target.names=withContext(Dispatchers.IO) { runCatching { streets.forTurns(route) }.getOrDefault(emptyMap()) }
+        }
+    }
+
+    private val audio by lazy { getSystemService(AudioManager::class.java) }
+    private val speechStyle=AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+    // Lower music and podcasts for the length of a cue, then give them back.
+    private val focus by lazy {
+        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(speechStyle).build()
+    }
+    private var utterance=0
+    private fun silence() {
+        tts?.stop()
+        audio.abandonAudioFocusRequest(focus)
+    }
+    private fun say(text:String) {
+        val engine=tts ?: return
+        audio.requestAudioFocus(focus)
+        if(engine.speak(text,TextToSpeech.QUEUE_FLUSH,null,"cue-${++utterance}")!=TextToSpeech.SUCCESS)
+            audio.abandonAudioFocusRequest(focus)
+    }
 
     private fun notification(message: String): Notification {
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -131,15 +178,17 @@ class RideService : Service(), LocationListener {
         } else deviation.reset()
         refreshGps(ride)
         val g = ride.guidance
+        val shown = if (g.distance==null) g.text else g.text+(g.street?.let { name -> " auf $name" } ?: "")
         val message = (g.distance?.let {
             val unit=when { it>1000 -> 100; it>200 -> 25; it>40 -> 10; else -> 1 }
             "${(it+unit/2)/unit*unit} m · "
-        } ?: "") + g.text
+        } ?: "") + shown
         if (message != lastMessage) {
             notifications.notify(ID, notification(message))
             lastMessage = message
         }
-        if (g.distance == null || ride.muted) tts?.stop()
+        // A single uncertain fix must not cut a sentence short.
+        if (ride.muted || ride.paused) silence()
         if (!ride.paused && getSharedPreferences("navigation",0).getBoolean("vibrate",false)) {
             pulse(g)?.let { pattern ->
                 vibrator?.vibrate(VibrationEffect.createWaveform(pattern,-1),AudioAttributes.Builder()
@@ -147,7 +196,7 @@ class RideService : Service(), LocationListener {
             }
         }
         if (ride.voice && !ride.muted && g.announcement != null) {
-            tts?.speak(g.announcement, TextToSpeech.QUEUE_FLUSH, null, "turn")
+            say(g.announcement)
         }
     }
 
@@ -155,15 +204,23 @@ class RideService : Service(), LocationListener {
         tts = TextToSpeech(this) { result ->
             scope.launch {
                 val engine = tts ?: return@launch
-                if (result != TextToSpeech.SUCCESS) return@launch
+                fun missing() { active.value?.let { active.value=it.copy(voiceMissing=true) } }
+                if (result != TextToSpeech.SUCCESS) { missing(); return@launch }
                 val local = engine.voices.orEmpty().firstOrNull {
                     it.locale.language == "de" && !it.isNetworkConnectionRequired &&
                         "notInstalled" !in it.features.orEmpty()
-                } ?: return@launch
+                }
+                if (local==null) { missing(); return@launch }
                 if (engine.setVoice(local) == TextToSpeech.SUCCESS) {
-                    engine.setAudioAttributes(AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    engine.setAudioAttributes(speechStyle)
+                    engine.setOnUtteranceProgressListener(object:UtteranceProgressListener() {
+                        // A newer cue may already be speaking. Only the latest one releases focus.
+                        private fun release(id:String?) { if(id=="cue-$utterance") audio.abandonAudioFocusRequest(focus) }
+                        override fun onStart(id:String?) {}
+                        override fun onDone(id:String?)=release(id)
+                        @Deprecated("Replaced by the variant with an error code") override fun onError(id:String?)=release(id)
+                        override fun onError(id:String?,code:Int)=release(id)
+                    })
                     active.value?.let { active.value = it.copy(voice = true) }
                 }
             }
@@ -191,6 +248,7 @@ class RideService : Service(), LocationListener {
             course=CourseTracker()
             meter.reset()
             deviation.reset()
+            pace.reset()
             savedAt=-30000L
             val guide=navigator!!.lost()
             publish(ride.copy(paused=!ride.paused,fix=null,updating=false,
@@ -214,7 +272,7 @@ class RideService : Service(), LocationListener {
             }
             recalculate(ride,fix,next,prefs,true)
         } else if (intent?.action == MUTE) {
-            tts?.stop()
+            silence()
             active.value = ride.copy(muted = !ride.muted).also(::save)
         } else if (navigator == null) {
             notifications.createNotificationChannel(NotificationChannel(
@@ -225,6 +283,9 @@ class RideService : Service(), LocationListener {
             navigator = Navigator(ride.route).apply {
                 if (ride.visited>0 || ride.fraction>0) restore(ride.visited,ride.fraction)
             }
+            nameTurns(navigator!!,ride.route)
+            pace=PaceMeter()
+            active.value=ride.copy(pace=Pace.factor)
             save(ride)
             if (!ride.route.trackOnly) initVoice()
             scope.launch { Power.saver.collect { active.value?.let(::refreshGps) } }
@@ -281,13 +342,16 @@ class RideService : Service(), LocationListener {
             routing?.cancel()
             manual = false
         }
+        pace.update(g,fix.time)
         if (g.arrived) {
+            Pace.learn(this,ride.preferences.bike,pace)
             locations.removeUpdates(this)
             scope.launch { delay(3500); stopSelf() }
         }
         val position = fix.takeIf { it.accuracy <= 25 }
         if (!g.reroute || fix.time - attempt < 12000 && routing?.isActive != true) {
-            publish(ride.copy(fix = position, guidance = g, visited = navigator!!.visited, updating=false))
+            if(!g.reroute) retries=0
+            publish(ride.copy(fix = position, guidance = g, visited = navigator!!.visited, updating=false,pace=pace.live(Pace.factor)))
             return
         }
         if (routing?.isActive == true) {
@@ -300,7 +364,7 @@ class RideService : Service(), LocationListener {
     private fun recalculate(ride: Ride, fix: Fix, stops: List<Place>, prefs: Preferences, requested: Boolean) {
         attempt = fix.time
         manual = requested
-        publish(ride.copy(fix=fix, guidance=Guidance("Neue Route wird berechnet"),updating=true))
+        publish(ride.copy(fix=fix, guidance=Guidance("Neue Route wird berechnet",held=ride.steady.takeIf { it.distance!=null }),updating=true))
         routing = scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { Router.plan(File(noBackupFilesDir,"routing"),fix.position,ride.destination,
@@ -310,7 +374,16 @@ class RideService : Service(), LocationListener {
             val current = active.value ?: return@launch
             val latest = current.fix ?: return@launch
             val route = result.getOrNull()
-            if (route == null || latest.position.distance(fix.position)>50) {
+            // A slow calculation still helps if the rider is on its path by now.
+            val outrun = route != null && latest.position.distance(fix.position)>50 &&
+                PathMeasure(route.points).nearest(latest.position).gap>max(25.0,latest.accuracy*1.6)
+            if (outrun && retries<3) {
+                retries++
+                recalculate(current,latest,stops,prefs,requested)
+                return@launch
+            }
+            if (route == null || outrun) {
+                retries=0
                 val text = if (requested) "Änderung nicht möglich · bisherige Route bleibt" else
                     "Keine neue Route · erneuter Versuch folgt"
                 if (requested) android.widget.Toast.makeText(this@RideService,text,android.widget.Toast.LENGTH_LONG).show()
@@ -320,15 +393,19 @@ class RideService : Service(), LocationListener {
             if(!requested && learning.enabled && prefs.blocked.isEmpty()) deviation.start(ride,route)
             val nav = Navigator(route,fix.position)
             navigator = nav
-            publish(current.copy(route=route,preferences=prefs,guidance=nav.update(latest),
-                visited=nav.visited,updating=false))
+            retries=0
+            pace.reset()
+            nameTurns(nav,route)
+            val guide=nav.update(latest)
+            publish(current.copy(route=route,preferences=prefs,visited=nav.visited,updating=false,
+                guidance=guide.copy(act=false,announcement=listOfNotNull("Neue Route",guide.announcement).joinToString(". "))))
         }
     }
 
     override fun onDestroy() {
         scope.cancel()
         locations.removeUpdates(this)
-        tts?.stop()
+        silence()
         tts?.shutdown()
         active.value = null
         stopForeground(STOP_FOREGROUND_REMOVE)

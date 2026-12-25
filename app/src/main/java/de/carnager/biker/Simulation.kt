@@ -70,6 +70,7 @@ internal class Simulation(val original:Ride) {
         course=CourseTracker()
         nav=Navigator(ride.route).apply {
             restore(ride.visited,(distance/lengths.last().coerceAtLeast(.01)).coerceIn(0.0,1.0))
+            names=this@Simulation.names
         }
         sample()
     }
@@ -144,6 +145,9 @@ internal class Simulation(val original:Ride) {
 
     val blocked get()=problem
 
+    var names:Map<Int,String> = emptyMap()
+        set(value) { field=value; nav.names=value }
+
     fun rerouted(path:Route?) {
         if(!needsRoute) return
         if(path==null) { fail("Keine neue Route gefunden"); return }
@@ -151,6 +155,7 @@ internal class Simulation(val original:Ride) {
         ride=ride.copy(route=path,visited=0)
         lengths=lengths(path)
         nav=Navigator(path)
+        names=emptyMap()
         course=CourseTracker()
         distance=0.0
         drift=0
