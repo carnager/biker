@@ -1,0 +1,73 @@
+package de.carnager.biker
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import kotlinx.coroutines.CancellationException
+import kotlin.math.*
+
+// Prior to a successful calculation only fetch missing routing squares.
+// Once BRouter gives us the track we can select the actual map tiles.
+fun Coverage.routeMaps(points: List<Position>, estimated: Boolean): List<Area> {
+    val result = mutableListOf<Area>()
+    val maps = tiles.toMutableSet()
+    val graphs = roads.toMutableSet()
+    fun visit(p: Position) {
+        val area = missing(p) ?: return
+        val map = !estimated && area.needsMap && maps.add(area.tile)
+        val roads = area.needsRoads && graphs.add(area.square)
+        if (map || roads) result.add(area.copy(needsMap=map,needsRoads=roads))
+    }
+    for (i in 1 until points.size) {
+        val a = points[i-1]
+        val b = points[i]
+        val dx = (b.lon-a.lon+540)%360-180
+        val dy = b.lat-a.lat
+        val steps = ceil(max(abs(dx),abs(dy)) * if (estimated) 20 else 500).toInt().coerceAtLeast(1)
+        for (j in 0 until steps) {
+            val t = j.toDouble()/steps
+            visit(Position((a.lon+dx*t+540)%360-180,a.lat+dy*t))
+        }
+    }
+    points.lastOrNull()?.let(::visit)
+    return result
+}
+
+@Composable
+fun RouteDownload(areas: List<Area>, estimated: Boolean, towns: Towns?, dismiss: () -> Unit,
+                  install: suspend (List<Area>,(String)->Unit) -> Unit) {
+    var running by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf("") }
+    var failed by remember { mutableStateOf(false) }
+    val batch = areas.take(4)
+    if (running) LaunchedEffect(Unit) {
+        try {
+            install(batch) { progress = it }
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            android.util.Log.w("Biker","Streckendownload fehlgeschlagen",e)
+            failed = true
+            running = false
+        }
+    }
+    AlertDialog(onDismissRequest = dismiss,
+        title = { Text(if (estimated) "Routingdaten fehlen" else "Karten für die Strecke") },
+        text = {
+            Column {
+                if (estimated) Text("Auswahl entlang der Luftlinie. Die tatsächliche Route kann abweichen.")
+                Text(batch.map { a -> towns?.label(a.tile).orEmpty().ifBlank { a.title } }
+                    .distinct().joinToString(" · "))
+                val maps = batch.count { it.needsMap }
+                val roads = batch.count { it.needsRoads }
+                if (maps>0) Text("OpenFreeMap · ${maps*85} Kacheln · bis 49 MB")
+                if (roads>0) Text("BRouter · bis ${roads*50} MB")
+                if (areas.size>batch.size) Text("Zuerst ${batch.size} von ${areas.size} Gebieten. Weitere Pakete einzeln bestätigen.")
+                if (running) { Text(progress); LinearProgressIndicator() }
+                else if (failed) Text("Download unterbrochen. Fertige Gebiete bleiben gespeichert.")
+            }
+        },
+        confirmButton = { if (!running) TextButton(onClick = { running = true }) {
+            Text(if (failed) "Erneut versuchen" else "Herunterladen")
+        } },
+        dismissButton = { TextButton(onClick = dismiss) { Text(if (running) "Abbrechen" else "Später") } })
+}

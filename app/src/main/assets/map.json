@@ -1,0 +1,1580 @@
+{
+  "version": 8,
+  "glyphs": "asset://fonts/OpenSans/{range}.pbf",
+  "sources": {
+    "osm": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": []
+      },
+      "maxzoom": 16
+    },
+    "places": {
+      "type": "geojson",
+      "data": {"type": "FeatureCollection", "features": []}
+    },
+    "trip": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": []
+      },
+      "lineMetrics": true
+    },
+    "world": {
+      "type": "vector",
+      "tiles": [
+        "file://TILE_DIR/{z}-{x}-{y}.pbf"
+      ],
+      "minzoom": 11,
+      "maxzoom": 14
+    },
+    "cover": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": []
+      }
+    },
+    "land": {
+      "type": "geojson",
+      "data": "asset://land.json",
+      "maxzoom": 9
+    },
+    "cities": {
+      "type": "geojson",
+      "data": "asset://cities.json",
+      "maxzoom": 9
+    },
+    "lakes": {
+      "type": "geojson",
+      "data": "asset://lakes.json",
+      "maxzoom": 9
+    },
+    "rivers_lake_centerlines": {
+      "type": "geojson",
+      "data": "asset://rivers_lake_centerlines.json",
+      "maxzoom": 9
+    },
+    "installed": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": []
+      }
+    },
+    "context": {
+      "type": "geojson",
+      "data": "asset://context.json",
+      "maxzoom": 8
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#aed8e4"
+      }
+    },
+    {
+      "id": "land",
+      "type": "fill",
+      "source": "land",
+      "paint": {
+        "fill-color": "#f2efe9",
+        "fill-outline-color": "#babcb4"
+      }
+    },
+    {
+      "id": "overview-urban",
+      "type": "fill",
+      "source": "context",
+      "filter": [
+        "==",
+        "k",
+        "city"
+      ],
+      "minzoom": 4,
+      "maxzoom": 11,
+      "paint": {
+        "fill-color": "#e0dbd2",
+        "fill-opacity": 0.82
+      }
+    },
+    {
+      "id": "overview-border",
+      "type": "line",
+      "source": "land",
+      "maxzoom": 11,
+      "paint": {
+        "line-color": "#877b91",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          1.05,
+          10,
+          2.4
+        ],
+        "line-dasharray": [
+          5,
+          2
+        ],
+        "line-opacity": 0.8
+      }
+    },
+    {
+      "id": "rivers_lake_centerlines",
+      "type": "line",
+      "source": "rivers_lake_centerlines",
+      "maxzoom": 11,
+      "paint": {
+        "line-color": "#98cfe0",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          1,
+          10,
+          2.6
+        ]
+      }
+    },
+    {
+      "id": "lakes",
+      "type": "fill",
+      "source": "lakes",
+      "maxzoom": 11,
+      "paint": {
+        "fill-color": "#98cfe0"
+      }
+    },
+    {
+      "id": "overview-secondary",
+      "type": "line",
+      "source": "context",
+      "filter": [
+        "==",
+        "k",
+        "minor"
+      ],
+      "minzoom": 5,
+      "maxzoom": 11,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#cabfaf",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          0.6,
+          10,
+          2
+        ],
+        "line-opacity": 0.9
+      }
+    },
+    {
+      "id": "overview-casing",
+      "type": "line",
+      "source": "context",
+      "filter": [
+        "==",
+        "k",
+        "main"
+      ],
+      "minzoom": 4,
+      "maxzoom": 11,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#fffdfa",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          1.8,
+          10,
+          4.7
+        ],
+        "line-opacity": 0.9
+      }
+    },
+    {
+      "id": "overview-primary",
+      "type": "line",
+      "source": "context",
+      "filter": [
+        "==",
+        "k",
+        "main"
+      ],
+      "minzoom": 4,
+      "maxzoom": 11,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#e3ab61",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          0.8,
+          10,
+          2.5
+        ],
+        "line-opacity": 0.9
+      }
+    },
+    {
+      "id": "installed-fill",
+      "type": "fill",
+      "source": "installed",
+      "maxzoom": 11,
+      "paint": {
+        "fill-color": "#087b68",
+        "fill-opacity": 0.13
+      }
+    },
+    {
+      "id": "installed-line",
+      "type": "line",
+      "source": "installed",
+      "maxzoom": 11,
+      "paint": {
+        "line-color": "#087b68",
+        "line-opacity": 0.7
+      }
+    },
+    {
+      "id": "world-green",
+      "type": "fill",
+      "source": "world",
+      "minzoom": 11,
+      "paint": {
+        "fill-color": "#cde4c8"
+      },
+      "source-layer": "landcover",
+      "filter": [
+        "in",
+        "class",
+        "wood",
+        "grass",
+        "farmland"
+      ]
+    },
+    {
+      "id": "world-park",
+      "type": "fill",
+      "source": "world",
+      "minzoom": 11,
+      "paint": {
+        "fill-color": "#cde4c8"
+      },
+      "source-layer": "park"
+    },
+    {
+      "id": "world-water",
+      "type": "fill",
+      "source": "world",
+      "minzoom": 11,
+      "paint": {
+        "fill-color": "#91d2e7"
+      },
+      "source-layer": "water"
+    },
+    {
+      "id": "world-river",
+      "type": "line",
+      "source": "world",
+      "minzoom": 11,
+      "paint": {
+        "line-color": "#91d2e7",
+        "line-width": 2
+      },
+      "source-layer": "waterway"
+    },
+    {
+      "id": "world-building",
+      "type": "fill",
+      "source": "world",
+      "minzoom": 15,
+      "paint": {
+        "fill-color": "#e0dbd2"
+      },
+      "source-layer": "building"
+    },
+    {
+      "id": "world-roads",
+      "type": "line",
+      "source": "world",
+      "minzoom": 11,
+      "paint": {
+        "line-color": "#fff",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.4
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          0.9,
+          14,
+          1.8,
+          18,
+          7.2
+        ]
+      },
+      "source-layer": "transportation",
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "filter": [
+        "in",
+        "class",
+        "minor",
+        "service",
+        "residential",
+        "unclassified"
+      ]
+    },
+    {
+      "id": "world-paths",
+      "type": "line",
+      "source": "world",
+      "minzoom": 13,
+      "paint": {
+        "line-color": "#cabfaf",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.4
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          0.5,
+          14,
+          1,
+          18,
+          4
+        ]
+      },
+      "source-layer": "transportation",
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "filter": [
+        "in",
+        "class",
+        "path",
+        "track"
+      ]
+    },
+    {
+      "id": "world-main",
+      "type": "line",
+      "source": "world",
+      "minzoom": 11,
+      "paint": {
+        "line-color": "#e9cd9f",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.35
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          1.05,
+          14,
+          2.2,
+          18,
+          8
+        ]
+      },
+      "source-layer": "transportation",
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "filter": [
+        "in",
+        "class",
+        "motorway",
+        "trunk",
+        "primary",
+        "secondary",
+        "tertiary"
+      ]
+    },
+    {
+      "id": "world-bike-outline",
+      "type": "line",
+      "source": "world",
+      "minzoom": 12,
+      "paint": {
+        "line-color": "#ffffff",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.35
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          2.4,
+          14,
+          4.7,
+          18,
+          9
+        ]
+      },
+      "source-layer": "transportation",
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            "==",
+            "class",
+            "cycleway"
+          ],
+          [
+            "==",
+            "subclass",
+            "cycleway"
+          ],
+          [
+            "all",
+            [
+              "in",
+              "class",
+              "path",
+              "track"
+            ],
+            [
+              "==",
+              "bicycle",
+              "designated"
+            ]
+          ]
+        ],
+        [
+          "!in",
+          "bicycle",
+          "no",
+          "dismount",
+          "private"
+        ],
+        [
+          "!=",
+          "subclass",
+          "steps"
+        ]
+      ]
+    },
+    {
+      "id": "world-bike",
+      "type": "line",
+      "source": "world",
+      "minzoom": 12,
+      "paint": {
+        "line-color": "#00876b",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.35
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          1.35,
+          14,
+          2.9,
+          18,
+          6.6
+        ]
+      },
+      "source-layer": "transportation",
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "filter": [
+        "all",
+        [
+          "any",
+          [
+            "==",
+            "class",
+            "cycleway"
+          ],
+          [
+            "==",
+            "subclass",
+            "cycleway"
+          ],
+          [
+            "all",
+            [
+              "in",
+              "class",
+              "path",
+              "track"
+            ],
+            [
+              "==",
+              "bicycle",
+              "designated"
+            ]
+          ]
+        ],
+        [
+          "!in",
+          "bicycle",
+          "no",
+          "dismount",
+          "private"
+        ],
+        [
+          "!=",
+          "subclass",
+          "steps"
+        ]
+      ]
+    },
+    {
+      "id": "world-unpaved",
+      "type": "line",
+      "source": "world",
+      "minzoom": 14,
+      "paint": {
+        "line-color": "#88572b",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.35
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          0.7,
+          14,
+          1.35,
+          18,
+          2.9
+        ],
+        "line-dasharray": [
+          2,
+          1.8
+        ]
+      },
+      "source-layer": "transportation",
+      "layout": {
+        "line-cap": "butt",
+        "line-join": "round"
+      },
+      "filter": [
+        "all",
+        [
+          "in",
+          "class",
+          "path",
+          "track",
+          "cycleway",
+          "service",
+          "minor"
+        ],
+        [
+          "==",
+          "surface",
+          "unpaved"
+        ],
+        [
+          "!=",
+          "subclass",
+          "steps"
+        ]
+      ]
+    },
+    {
+      "id": "world-steps",
+      "type": "line",
+      "source": "world",
+      "minzoom": 14,
+      "paint": {
+        "line-color": "#a83f33",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.35
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          1,
+          14,
+          3.8,
+          18,
+          8
+        ],
+        "line-dasharray": [
+          0.28,
+          0.45
+        ]
+      },
+      "source-layer": "transportation",
+      "layout": {
+        "line-cap": "butt",
+        "line-join": "round"
+      },
+      "filter": [
+        "==",
+        "subclass",
+        "steps"
+      ]
+    },
+    {
+      "id": "world-places",
+      "type": "symbol",
+      "source": "world",
+      "minzoom": 11,
+      "paint": {
+        "text-color": "#505750",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.4
+      },
+      "source-layer": "place",
+      "layout": {
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name:de"
+          ],
+          [
+            "get",
+            "name:latin"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "symbol-placement": "point",
+        "text-size": 13
+      }
+    },
+    {
+      "id": "world-names",
+      "type": "symbol",
+      "source": "world",
+      "minzoom": 14,
+      "paint": {
+        "text-color": "#505750",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.7
+      },
+      "source-layer": "transportation_name",
+      "layout": {
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name:de"
+          ],
+          [
+            "get",
+            "name:latin"
+          ],
+          [
+            "get",
+            "name"
+          ]
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "symbol-placement": "line",
+        "text-size": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          14,
+          11,
+          17,
+          14
+        ]
+      }
+    },
+    {
+      "id": "overview-cities",
+      "type": "symbol",
+      "source": "cities",
+      "maxzoom": 14,
+      "filter": [
+        "<=",
+        [
+          "get",
+          "z"
+        ],
+        [
+          "zoom"
+        ]
+      ],
+      "layout": {
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "text-size": [
+          "step",
+          [
+            "get",
+            "z"
+          ],
+          16,
+          5,
+          14,
+          7,
+          12
+        ],
+        "text-padding": 5,
+        "symbol-sort-key": [
+          "get",
+          "z"
+        ]
+      },
+      "paint": {
+        "text-color": "#37554f",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
+    },
+    {
+      "id": "local-background",
+      "source": "cover",
+      "type": "fill",
+      "paint": {
+        "fill-color": "#f2efe9"
+      },
+      "minzoom": 10
+    },
+    {
+      "id": "park",
+      "type": "fill",
+      "source": "osm",
+      "minzoom": 10,
+      "filter": [
+        "==",
+        "k",
+        "park"
+      ],
+      "layout": {},
+      "paint": {
+        "fill-color": "#cde4c8"
+      }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "osm",
+      "minzoom": 10,
+      "filter": [
+        "==",
+        "k",
+        "water"
+      ],
+      "layout": {},
+      "paint": {
+        "fill-color": "#91d2e7"
+      }
+    },
+    {
+      "id": "river",
+      "type": "line",
+      "source": "osm",
+      "minzoom": 10,
+      "filter": [
+        "==",
+        "k",
+        "river"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "paint": {
+        "line-color": "#85c8e2",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.5
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          1.6,
+          14,
+          4,
+          18,
+          20
+        ]
+      }
+    },
+    {
+      "id": "path",
+      "type": "line",
+      "source": "osm",
+      "minzoom": 14,
+      "filter": [
+        "==",
+        "k",
+        "path"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "paint": {
+        "line-color": "#d8d1c5",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.5
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          0.26,
+          14,
+          0.65,
+          18,
+          3.25
+        ]
+      }
+    },
+    {
+      "id": "road",
+      "type": "line",
+      "source": "osm",
+      "minzoom": 10,
+      "filter": [
+        "==",
+        "k",
+        "road"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "paint": {
+        "line-color": "#ffffff",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.5
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          0.5599999999999999,
+          14,
+          1.4,
+          18,
+          7
+        ]
+      }
+    },
+    {
+      "id": "main",
+      "type": "line",
+      "source": "osm",
+      "minzoom": 10,
+      "filter": [
+        "==",
+        "k",
+        "main"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "paint": {
+        "line-color": "#f8cf89",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.5
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          1,
+          14,
+          2.5,
+          18,
+          12.5
+        ]
+      }
+    },
+    {
+      "id": "bike",
+      "type": "line",
+      "source": "osm",
+      "minzoom": 13,
+      "filter": [
+        "==",
+        "k",
+        "bike"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "paint": {
+        "line-color": "#77bba4",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.5
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          0.52,
+          14,
+          1.3,
+          18,
+          6.5
+        ]
+      }
+    },
+    {
+      "id": "trasse",
+      "type": "line",
+      "source": "osm",
+      "minzoom": 10,
+      "filter": [
+        "==",
+        "k",
+        "trasse"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "paint": {
+        "line-color": "#129577",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.5
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          1.32,
+          14,
+          3.3,
+          18,
+          16.5
+        ]
+      }
+    },
+    {
+      "id": "place-label",
+      "type": "symbol",
+      "source": "osm",
+      "minzoom": 10,
+      "filter": [
+        "==",
+        "k",
+        "place"
+      ],
+      "layout": {
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "text-size": 14,
+        "symbol-placement": "point",
+        "text-padding": 5
+      },
+      "paint": {
+        "text-color": "#555952",
+        "text-halo-color": "#fffdfa",
+        "text-halo-width": 1.5
+      }
+    },
+    {
+      "id": "trasse-label",
+      "type": "symbol",
+      "source": "osm",
+      "minzoom": 12,
+      "filter": [
+        "==",
+        "k",
+        "trasse"
+      ],
+      "layout": {
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "text-size": 11,
+        "symbol-placement": "line",
+        "text-padding": 5
+      },
+      "paint": {
+        "text-color": "#00624c",
+        "text-halo-color": "#fffdfa",
+        "text-halo-width": 1.5
+      }
+    },
+    {
+      "id": "main-label",
+      "type": "symbol",
+      "source": "osm",
+      "minzoom": 14,
+      "filter": [
+        "==",
+        "k",
+        "main"
+      ],
+      "layout": {
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "text-size": 11,
+        "symbol-placement": "line",
+        "text-padding": 5
+      },
+      "paint": {
+        "text-color": "#555952",
+        "text-halo-color": "#fffdfa",
+        "text-halo-width": 1.5
+      }
+    },
+    {
+      "id": "road-label",
+      "type": "symbol",
+      "source": "osm",
+      "minzoom": 15,
+      "filter": [
+        "==",
+        "k",
+        "road"
+      ],
+      "layout": {
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "text-size": 11,
+        "symbol-placement": "line",
+        "text-padding": 5
+      },
+      "paint": {
+        "text-color": "#555952",
+        "text-halo-color": "#fffdfa",
+        "text-halo-width": 1.5
+      }
+    },
+    {
+      "id": "poi-category",
+      "type": "circle",
+      "source": "places",
+      "minzoom": 12,
+      "paint": {
+        "circle-radius": 7,
+        "circle-color": "#9b397f",
+        "circle-stroke-width": 2.5,
+        "circle-stroke-color": "#ffffff"
+      }
+    },
+    {
+      "id": "poi-category-name",
+      "type": "symbol",
+      "source": "places",
+      "minzoom": 14,
+      "layout": {
+        "text-field": "{title}",
+        "text-font": ["Open Sans Semibold"],
+        "text-size": 13,
+        "text-anchor": "top",
+        "text-offset": [0, 0.85],
+        "text-max-width": 11
+      },
+      "paint": {"text-color": "#70245b", "text-halo-color": "#ffffff", "text-halo-width": 2}
+    },
+    {
+      "id": "prefer-way",
+      "type": "line",
+      "source": "trip",
+      "filter": [
+        "==",
+        "k",
+        "prefer-way"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "paint": {
+        "line-width": 16,
+        "line-color": "#00996e"
+      }
+    },
+    {
+      "id": "avoid-way",
+      "type": "line",
+      "source": "trip",
+      "filter": [
+        "==",
+        "k",
+        "avoid-way"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "butt"
+      },
+      "paint": {
+        "line-width": 16,
+        "line-color": "#cd483a",
+        "line-dasharray": [
+          1.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "alternative",
+      "type": "line",
+      "source": "trip",
+      "filter": [
+        "==",
+        "k",
+        "alternative"
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-width": 5,
+        "line-color": "#dc6815",
+        "line-dasharray": [
+          2.5,
+          1.6
+        ]
+      }
+    },
+    {
+      "id": "outline",
+      "type": "line",
+      "source": "trip",
+      "minzoom": 0,
+      "filter": [
+        "==",
+        "k",
+        "route"
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#ffffff",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          10,
+          9,
+          14,
+          11,
+          17,
+          13
+        ]
+      }
+    },
+    {
+      "id": "route",
+      "type": "line",
+      "source": "trip",
+      "minzoom": 0,
+      "filter": [
+        "==",
+        "k",
+        "route"
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#4145df",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          10,
+          5,
+          14,
+          7,
+          17,
+          9
+        ]
+      }
+    },
+    {
+      "id": "route-arrows",
+      "source": "trip",
+      "type": "symbol",
+      "minzoom": 14,
+      "filter": [
+        "==",
+        "k",
+        "route"
+      ],
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-spacing": 118,
+        "icon-image": "forward",
+        "icon-rotation-alignment": "map",
+        "icon-keep-upright": false,
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+        "icon-size": 0.5
+      }
+    },
+    {
+      "id": "climb",
+      "type": "line",
+      "source": "trip",
+      "filter": [
+        "==",
+        "k",
+        "climb"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "paint": {
+        "line-width": 7,
+        "line-color": "#ca3528"
+      }
+    },
+    {
+      "id": "descent",
+      "type": "line",
+      "source": "trip",
+      "filter": [
+        "==",
+        "k",
+        "descent"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "paint": {
+        "line-width": 7,
+        "line-color": "#008471"
+      }
+    },
+    {
+      "id": "rough",
+      "type": "line",
+      "source": "trip",
+      "filter": [
+        "==",
+        "k",
+        "rough"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "butt"
+      },
+      "paint": {
+        "line-width": 5,
+        "line-color": "#ffca26",
+        "line-dasharray": [
+          1.8,
+          1.3
+        ]
+      }
+    },
+    {
+      "id": "highlight",
+      "type": "line",
+      "source": "trip",
+      "filter": [
+        "==",
+        "k",
+        "highlight"
+      ],
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round"
+      },
+      "paint": {
+        "line-width": 9,
+        "line-color": "#ed4689"
+      }
+    },
+    {
+      "id": "detail-label",
+      "type": "symbol",
+      "source": "trip",
+      "filter": [
+        "==",
+        "k",
+        "detail-label"
+      ],
+      "layout": {
+        "text-field": [
+          "get",
+          "caption"
+        ],
+        "text-size": 13,
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "text-padding": 8
+      },
+      "paint": {
+        "text-color": "#112e2b",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 2
+      }
+    },
+    {
+      "id": "avoided",
+      "type": "circle",
+      "source": "trip",
+      "filter": [
+        "==",
+        "k",
+        "avoided"
+      ],
+      "paint": {
+        "circle-radius": 10,
+        "circle-color": "#ca3826",
+        "circle-opacity": 0.25,
+        "circle-stroke-width": 3,
+        "circle-stroke-color": "#ca3826"
+      }
+    },
+    {
+      "id": "preferred",
+      "type": "circle",
+      "source": "trip",
+      "filter": [
+        "==",
+        "k",
+        "preferred"
+      ],
+      "paint": {
+        "circle-radius": 10,
+        "circle-color": "#078556",
+        "circle-opacity": 0.25,
+        "circle-stroke-width": 3,
+        "circle-stroke-color": "#078556"
+      }
+    },
+    {
+      "id": "start",
+      "type": "circle",
+      "source": "trip",
+      "minzoom": 0,
+      "filter": [
+        "==",
+        "k",
+        "start"
+      ],
+      "layout": {},
+      "paint": {
+        "circle-radius": 8,
+        "circle-color": "#087557",
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 3
+      }
+    },
+    {
+      "id": "end",
+      "type": "circle",
+      "source": "trip",
+      "minzoom": 0,
+      "filter": [
+        "==",
+        "k",
+        "end"
+      ],
+      "layout": {},
+      "paint": {
+        "circle-radius": 8,
+        "circle-color": "#db4633",
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 3
+      }
+    },
+    {
+      "id": "stop",
+      "type": "circle",
+      "source": "trip",
+      "filter": [
+        "==",
+        "k",
+        "stop"
+      ],
+      "paint": {
+        "circle-radius": 12,
+        "circle-color": "#8c43bb",
+        "circle-stroke-width": 2,
+        "circle-stroke-color": "#ffffff"
+      }
+    },
+    {
+      "id": "stop-number",
+      "type": "symbol",
+      "source": "trip",
+      "filter": [
+        "==",
+        "k",
+        "stop"
+      ],
+      "layout": {
+        "text-field": [
+          "get",
+          "n"
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "text-size": 14,
+        "text-allow-overlap": true
+      },
+      "paint": {
+        "text-color": "#fdfaff"
+      }
+    },
+    {
+      "id": "poi-pin",
+      "type": "circle",
+      "source": "trip",
+      "filter": [
+        "==",
+        "k",
+        "poi"
+      ],
+      "paint": {
+        "circle-radius": 11,
+        "circle-color": "#ee8219",
+        "circle-stroke-width": 3,
+        "circle-stroke-color": "#ffffff"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+Kartendaten, Routing und Adressverzeichnis © OpenStreetMap-Mitwirkende.
+https://www.openstreetmap.org/copyright
+Open Database License 1.0 (ODbL)
+https://opendatacommons.org/licenses/odbl/1-0/
+Routingdaten zum Download von BRouter (segments4).
+
+Ortsverzeichnis und Ortsnamen der Übersicht aus GeoNames cities1000, gefiltert und vereinfacht.
+https://www.geonames.org/ · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Ländergrenzen der Übersicht aus Natural Earth (public domain) · https://www.naturalearthdata.com/
+Vektorkacheln von OpenFreeMap · https://openfreemap.org/ · © OpenMapTiles · © OpenStreetMap-Mitwirkende

@@ -1,0 +1,79 @@
+plugins {
+    id 'com.android.application' version '9.4.1'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.4.10'
+}
+
+// The local routing and address fixtures are for JVM tests only.
+def offlineAssets = tasks.register('offlineAssets', Sync) {
+    from('generated/assets') {
+        include 'fonts/**', 'OpenSans-OFL.txt', 'BRouter-LICENSE', 'lookups.dat',
+                'everyday.brf', 'direct.brf', 'sport.brf', 'relaxed.brf',
+                'land.json', 'cities.json', 'cities.tsv', 'context.json',
+                'rivers_lake_centerlines.json', 'lakes.json'
+    }
+    into layout.buildDirectory.dir('offlineAssets')
+}
+
+android {
+    namespace = 'de.carnager.biker'
+    compileSdk = 36
+    buildToolsVersion = '37.0.0'
+    defaultConfig {
+        applicationId = 'de.carnager.biker'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 21
+        versionName = '1.10'
+        if (providers.gradleProperty('phone').isPresent()) {
+            ndk { abiFilters.add('arm64-v8a') }
+        }
+    }
+    def signingFile = file("${System.getProperty('user.home')}/.local/android/release-keys/biker.properties")
+    if (signingFile.exists()) {
+        def keys = new Properties()
+        signingFile.withInputStream { keys.load(it) }
+        signingConfigs {
+            release {
+                storeFile = file(keys.BIKER_ANDROID_STORE_FILE)
+                storePassword = keys.BIKER_ANDROID_STORE_PASSWORD
+                keyAlias = keys.BIKER_ANDROID_KEY_ALIAS
+                keyPassword = keys.BIKER_ANDROID_KEY_PASSWORD
+            }
+        }
+        buildTypes.release.signingConfig = signingConfigs.release
+    }
+    buildTypes.release {
+        minifyEnabled = true
+        shrinkResources = true
+        proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+    }
+    packaging.jniLibs.useLegacyPackaging = true
+    buildFeatures { compose = true }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('offlineAssets').get().asFile
+}
+
+dependencies {
+    implementation('com.wdtinc:mapbox-vector-tile:3.1.0') { transitive = false }
+    implementation 'com.google.protobuf:protobuf-java:3.25.5'
+    implementation files('generated/brouter.jar')
+    implementation 'androidx.activity:activity-compose:1.11.0'
+    implementation 'androidx.compose.material3:material3:1.4.0'
+    implementation 'org.maplibre.gl:android-sdk:13.8.1'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.named('preBuild') {
+    dependsOn offlineAssets
+    doFirst {
+        if (!file('generated/assets/context.json').exists() || !file('generated/assets/everyday.brf').exists() || !file('generated/brouter.jar').exists()) {
+            throw new GradleException('Offline-Daten fehlen. Zuerst ./scripts/prepare ausführen.')
+        }
+    }
+}
+
+// Route tests also depend on generated profiles and the local map extract.
+tasks.withType(Test).configureEach {
+    inputs.files(fileTree("generated/assets") {
+        include "*.brf", "*.rd5", "*.tsv", "lookups.dat"
+    })
+}

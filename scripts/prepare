@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+python3 routing/check.py
+assets=app/generated/assets
+mkdir -p "$assets/fonts/OpenSans"
+unzip -p routing/.cache/brouter.zip brouter-1.7.11/brouter-1.7.11-ro.jar > app/generated/brouter.jar
+cp routing/.cache/brouter-1.7.11/profiles2/{trekking.brf,lookups.dat} "$assets/"
+python3 scripts/segment.py
+python3 scripts/direct.py
+fetch() {
+    if [[ ! -s "$2" ]]; then
+        curl -fsSL --retry 2 "$1" -o "$2.part"
+        mv "$2.part" "$2"
+    fi
+}
+fetch https://raw.githubusercontent.com/abrensch/brouter/v1.7.11/LICENSE "$assets/BRouter-LICENSE"
+fetch https://raw.githubusercontent.com/google/fonts/main/ofl/opensans/OFL.txt "$assets/OpenSans-OFL.txt"
+for range in 0-255 256-511 8192-8447; do
+    fetch "https://demotiles.maplibre.org/font/Open%20Sans%20Semibold/$range.pbf" "$assets/fonts/OpenSans/$range.pbf"
+done
+if [[ ! -s "$assets/pois.tsv" || ! -s "$assets/wuppertal.json" || ! -s "$assets/addresses.tsv" ]]; then
+    fetch https://download.geofabrik.de/europe/germany/nordrhein-westfalen/duesseldorf-regbez/duesseldorf-regbez-latest.osm.pbf routing/.cache/region.pbf
+    [[ -s "$assets/pois.tsv" ]] || uv run --with osmium==4.4.0 python scripts/pois.py
+    [[ -s "$assets/wuppertal.json" ]] || uv run --with osmium==4.4.0 python scripts/map.py
+    [[ -s "$assets/addresses.tsv" ]] || uv run --with osmium==4.4.0 python scripts/addresses.py
+fi
+fetch https://download.geonames.org/export/dump/cities1000.zip routing/.cache/cities1000.zip
+fetch https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson routing/.cache/land.json
+for layer in rivers_lake_centerlines lakes; do
+    fetch "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_${layer}.geojson" "routing/.cache/$layer.json"
+done
+python3 scripts/overview.py
+for layer in roads urban_areas; do
+    fetch "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_${layer}.geojson" "routing/.cache/$layer.json"
+done
+uv run --with shapely==2.2.0 python scripts/context.py

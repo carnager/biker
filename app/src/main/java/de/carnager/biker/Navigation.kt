@@ -1,0 +1,191 @@
+package de.carnager.biker
+
+import kotlin.math.*
+
+data class Turn(val index: Int, val arrow: String, val text: String)
+data class Fix(val position: Position, val accuracy: Double, val time: Long, val bearing: Double? = null,
+               val speed:Double?=null, val bearingAccuracy:Double?=null,val elevation:Double?=null)
+data class Guidance(
+    val text: String, val arrow: String = "", val distance: Int? = null,
+    val remaining: Int? = null, val reroute: Boolean = false, val arrived: Boolean = false,
+    val announcement: String? = null,
+    val then:Turn?=null, val thenMeters:Int?=null, val needsRoads:Boolean=false
+)
+
+private fun Position.longitudeScale() = 111320 * cos(Math.toRadians(lat))
+fun Position.distance(other: Position) = hypot((lon-other.lon)*longitudeScale(), (lat-other.lat)*111250)
+
+class Navigator(private val route: Route, private val routedFrom: Position? = null) {
+    private val points = route.points
+    private val lengths = DoubleArray(points.size).apply {
+        for (i in 1..points.lastIndex) this[i] = this[i-1] + points[i-1].distance(points[i])
+    }
+    // MapLibre line-progress uses projected rather than ground distance.
+    private val projected=DoubleArray(points.size).apply {
+        for(i in 1..points.lastIndex) this[i]=this[i-1]+(lengths[i]-lengths[i-1]) /
+            cos(Math.toRadians(points[i-1].lat)).coerceAtLeast(.01)
+    }
+    var fraction=0.0
+        private set
+    // A checkpoint is a tie-breaker at crossings. The first fresh fix still
+    // searches the whole remaining leg, even after a long interruption.
+    private var resumeHint:Double?=null
+    fun restore(completed:Int, savedFraction:Double) {
+        require(completed in 0..route.stops.size && savedFraction in 0.0..1.0)
+        visited=completed
+        fraction=savedFraction
+        resumeHint=savedFraction*lengths.last()
+    }
+    private var speed:Double?=null
+    private var progress: Double? = null
+    private var offStart: Fix? = null
+    private var misses = 0
+    private var lastTime = -1L
+    private var lastMatch = -1L
+    var visited = 0
+        private set
+    private var announced = -1
+    private var stage = 0
+
+    fun lost(): Guidance {
+        offStart = null
+        misses = 0
+        return Guidance("Warte auf genaues GPS")
+    }
+
+    fun update(fix: Fix): Guidance {
+        if (fix.time - lastTime > 6000) { lost(); speed=null }
+        lastTime = fix.time
+        if (fix.accuracy !in 0.0..25.0) return lost()
+        fix.speed?.takeIf { it in 1.0..25.0 }?.let { sample ->
+            speed=speed?.let { it*.6+sample*.4 } ?: sample
+        }
+        val tolerance = max(14.0, fix.accuracy * 1.6)
+        var nearest = Double.POSITIVE_INFINITY
+        var best = Double.POSITIVE_INFINITY
+        var along = 0.0
+        var matchedFraction=fraction
+        val prev = progress
+        val nextStop = route.stops.getOrNull(visited)
+        val first = route.stops.getOrNull(visited-1)?.index ?: 0
+        val limit=nextStop?.index ?: points.lastIndex
+        val window=40+(fix.time-lastMatch)*.018
+        // Include both boundary segments. Lost matches expand the search naturally.
+        fun indexAt(distance:Double):Int {
+            val result=lengths.binarySearch(distance)
+            return if(result<0) result.inv() else result
+        }
+        val from=if(prev==null || route.trackOnly) first+1 else max(first+1,indexAt(prev-window)-1)
+        val until=if(prev==null || route.trackOnly) limit else min(limit,indexAt(prev+window)+1)
+        for (i in from..until) {
+            val length = lengths[i] - lengths[i-1]
+            if (length < 0.01) continue
+            val a = points[i-1]
+            val dx = (points[i].lon-a.lon)*a.longitudeScale()
+            val dy = (points[i].lat-a.lat)*111250
+            val x = (fix.position.lon-a.lon)*a.longitudeScale()
+            val y = (fix.position.lat-a.lat)*111250
+            val t = ((x*dx+y*dy)/(length*length)).coerceIn(0.0, 1.0)
+            val lateral = hypot(x-t*dx, y-t*dy)
+            nearest = min(nearest,lateral)
+            if (lateral > tolerance) continue
+            val candidate = lengths[i-1] + t*length
+            val gap = if (prev == null) 0.0 else abs(candidate-prev)
+            if (gap > window) continue
+            val direction = fix.bearing?.let { cos(Math.toRadians(it)-atan2(dx,dy)) } ?: 1.0
+            // Do not walk progress backwards one fix at a time during a U-turn.
+            if (!route.trackOnly && direction < -0.75 && prev != null && candidate < prev-2) continue
+            val hint=resumeHint?.let { min(8.0,abs(candidate-it)*.1) } ?: 0.0
+            val score = lateral + gap*0.12 + (1-direction)*6 + hint
+            if (score < best) {
+                best = score
+                along = candidate
+                matchedFraction=(projected[i-1]+t*(projected[i]-projected[i-1]))/projected.last().coerceAtLeast(.01)
+            }
+        }
+        if (!best.isFinite()) {
+            if (route.trackOnly) {
+                progress=null
+                return Guidance(if (nearest.isFinite() && nearest>tolerance)
+                    "Abseits des Tracks · ${nearest.roundToInt()} m" else "Track wird gesucht")
+            }
+            // BRouter snaps the requested origin to the next routable edge.
+            // Repeating the request from the same courtyard cannot improve that match.
+            if (prev == null && routedFrom != null && fix.position.distance(routedFrom) < 18) {
+                val gap = fix.position.distance(points.first()).roundToInt()
+                return Guidance("Zum Routenstart · $gap m", remaining = route.meters)
+            }
+            if(Square.at(fix.position) !in Coverage.current.roads) {
+                offStart=null
+                misses=0
+                return Guidance("Abseits der Route · Routingdaten fehlen",needsRoads=true)
+            }
+            // Isolated jumps and drift at a light must not restart guidance.
+            // A small parallel offset needs longer evidence than a clear departure.
+            if (fix.speed != null && fix.speed < 1.2) {
+                offStart = null
+                misses = 0
+            }
+            val origin = offStart ?: fix.also { offStart = it }
+            misses++
+            val elapsed = fix.time - origin.time
+            val distance = origin.position.distance(fix.position)
+            val accuracy = max(origin.accuracy, fix.accuracy)
+            val reversing = nearest <= tolerance && fix.bearing != null && prev != null
+            val ambiguous = !reversing && nearest < max(28.0,accuracy*2.5)
+            val moving = distance >= max(if (ambiguous) 30.0 else 12.0,accuracy*2)
+            val confirmed = misses >= 3 && moving && elapsed >= (if (ambiguous) 10000L else 4000L)
+            return Guidance("Strecke wird geprüft", reroute = confirmed)
+        }
+        resumeHint=null
+        lastMatch = fix.time
+        misses = 0
+        offStart = null
+        progress = along
+        fraction=matchedFraction.coerceIn(0.0,1.0)
+        val left = (lengths.last()-along).roundToInt()
+        if (nextStop != null && lengths[nextStop.index]-along <= 18 &&
+            fix.position.distance(points[nextStop.index]) <= 22) {
+            visited++
+            return Guidance("Zwischenziel erreicht", "✓", remaining=left, announcement="Zwischenziel erreicht")
+        }
+        if (nextStop == null && left <= 15 && fix.position.distance(points.last()) <= 18)
+            return Guidance("Ziel erreicht", "✓", remaining = 0, arrived = true)
+        if (route.trackOnly) return Guidance("GPX-Track folgen",remaining=left)
+        val turn = route.turns.firstOrNull { it.index > first && lengths[it.index] >= along-4 &&
+            (nextStop == null || it.index < nextStop.index) }
+            ?: nextStop?.let { Turn(it.index, "◆", "Stopp · ${it.place.name}") }
+            ?: Turn(points.lastIndex, "◎", "Ziel")
+        val meters = (lengths[turn.index]-along).roundToInt().coerceAtLeast(0)
+        val prepare=speed?.let { (it*14).roundToInt().coerceIn(45,180) } ?: 100
+        val act=speed?.let { (it*4).roundToInt().coerceIn(14,48) } ?: 23
+        val following=if(meters<=prepare) route.turns.firstOrNull {
+            it.index>turn.index && (nextStop==null || it.index<nextStop.index) &&
+                lengths[it.index]-lengths[turn.index]<=max(70,prepare)
+        } else null
+        val level = when { meters <= act -> 2; meters <= prepare -> 1; else -> 0 }
+        if (turn.index > announced) {
+            announced = turn.index
+            stage = 0
+        }
+        val speech = if (turn.index == announced && level > stage) {
+            stage = level
+            if (level == 2) turn.text else "In ${(meters/10.0).roundToInt()*10} Metern. ${turn.text}"
+        } else null
+        return Guidance(turn.text, turn.arrow, meters, left, announcement = speech,then=following,
+            thenMeters=following?.let { (lengths[it.index]-lengths[turn.index]).roundToInt() })
+    }
+}
+
+internal fun List<Position>.intersectsBlock(center: Position): Boolean {
+    val scale = center.longitudeScale()
+    for (i in 1 until size) {
+        val x = (this[i-1].lon-center.lon)*scale
+        val y = (this[i-1].lat-center.lat)*111250
+        val dx = (this[i].lon-this[i-1].lon)*scale
+        val dy = (this[i].lat-this[i-1].lat)*111250
+        val t = (-(x*dx+y*dy)/(dx*dx+dy*dy).coerceAtLeast(.001)).coerceIn(0.0,1.0)
+        if (hypot(x+dx*t,y+dy*t)<30) return true
+    }
+    return false
+}

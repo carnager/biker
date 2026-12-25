@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p build/expanded
+for name in map addresses; do
+    uv run --with osmium==4.4.0 python "scripts/$name.py" --expanded
+done
+sed -e 's/, Routing//' -e 's/, addresses.tsv und E5_N50.rd5/ und addresses.tsv/' \
+    -e 's/liegen in diesem APK im Ordner assets/liegen in diesem ZIP-Archiv/' \
+    -e 's/ und BRouter (segments4)//' app/src/main/assets/OSM.txt >build/expanded/OSM.txt
+TZ=UTC touch -t 202612240000 build/expanded/{OSM.txt,wuppertal.json,addresses.tsv}
+(cd build/expanded && TZ=UTC zip -q -X ../wuppertal.zip wuppertal.json addresses.tsv OSM.txt)
+sha256sum build/wuppertal.zip
