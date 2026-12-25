@@ -11,6 +11,12 @@ internal val Route.calmShare get() = terrain?.takeIf { it.comfort.isNotEmpty() }
 }
 internal val Route.cycleShare get() = terrain?.let { (100.0*it.cycleMeters/meters.coerceAtLeast(1)).roundToInt() }
 
+// The route begins and ends on a road. Say so when that is far from the chosen point.
+internal fun Route.accessHint(start:Position,end:Position):String? {
+    fun text(id:Int,gap:Double)=if(gap<75) null else str(id,routeLength((gap/10).roundToInt()*10))
+    return text(R.string.ends_before,points.last().distance(end)) ?: text(R.string.starts_away,points.first().distance(start))
+}
+
 internal fun routeLength(m:Int) =
     if(m<1000) "$m m" else "${decimal(m/1000.0)} km"
 

@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import btools.router.OsmNodeNamed
 import btools.router.RoutingContext
 import btools.router.RoutingEngine
+import btools.router.searchPastIslands
 import btools.router.turns
 import btools.router.waypointIndices
 import java.io.File
@@ -62,6 +63,9 @@ data class Options(val everyday: Route, val direct: Route, val relaxed: Route, v
     }
 
 }
+
+// One end lies on ways without a connection to the rest of the network.
+internal class Stranded(message:String):IllegalStateException(message)
 
 object Router {
     fun compare(directory: File, start: Position, end: Position, prefs: Preferences = Preferences(), stops: List<Place> = emptyList()): Options {
@@ -153,15 +157,23 @@ object Router {
     internal fun calculate(directory: File, start: Position, end: Position, file: String,
                            prefs: Preferences = Preferences(), via: List<Position> = emptyList(),
                            stops: List<Place> = emptyList(), baseline: Route? = null, course: Double? = null, behind: Position? = null): Route {
-        fun run(steps:Boolean)=calculate(directory,start,end,file,prefs,via,stops,baseline,course,behind,steps)
-        if(!prefs.noSteps && !prefs.bike.carriesNothing) return run(true)
-        return try { run(false) } catch(_:IllegalStateException) { run(true) }
+        fun run(steps:Boolean,patient:Boolean=false)=
+            calculate(directory,start,end,file,prefs,via,stops,baseline,course,behind,steps,patient)
+        val avoid=prefs.noSteps || prefs.bike.carriesNothing
+        return try {
+            if(!avoid) run(true) else try { run(false) } catch(_:IllegalStateException) { run(true) }
+        } catch(e:Stranded) {
+            // Last resort: connect the nearest way that leads anywhere. Not with a closure,
+            // as the route could then begin on its far side. Optional points are just dropped.
+            if(prefs.blocked.isNotEmpty() || via.isNotEmpty() || behind!=null) throw e
+            if(!avoid) run(true,true) else try { run(false,true) } catch(_:IllegalStateException) { run(true,true) }
+        }
     }
 
     @Synchronized
     private fun calculate(directory: File, start: Position, end: Position, file: String,
                            prefs: Preferences, via: List<Position>, stops: List<Place>, baseline: Route?,
-                           course: Double?, behind: Position?, steps: Boolean): Route {
+                           course: Double?, behind: Position?, steps: Boolean, patient: Boolean): Route {
         val roads=Coverage.current.roads
         require(Square.at(start) in roads && Square.at(end) in roads &&
             stops.all { Square.at(it.position) in roads } && (start != end || stops.isNotEmpty()))
@@ -208,8 +220,11 @@ object Router {
         points.add(end.waypoint("to"))
         val engine = RoutingEngine(null, null, directory, points, context)
         engine.quite = true
+        if(patient) engine.searchPastIslands()
         engine.doRun(30_000)
-        check(engine.errorMessage == null) { engine.errorMessage }
+        engine.errorMessage?.let { message ->
+            throw if("island" in message || "no track found" in message) Stranded(message) else IllegalStateException(message)
+        }
         val track = checkNotNull(engine.foundTrack)
         check(track.nodes.size >= 2 && track.distance > 0)
         val path = track.nodes.map { Position(it.iLon / 1e6 - 180, it.iLat / 1e6 - 90) }

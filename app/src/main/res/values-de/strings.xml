@@ -283,6 +283,8 @@
     <string name="hint_start">Start wählen oder lange auf die Karte drücken.</string>
     <string name="hint_destination">Ziel antippen oder lange auf die Karte drücken.</string>
     <string name="same_everywhere">Alle Profile nehmen hier denselben Weg.</string>
+    <string name="ends_before">Die Route endet %1$s vor dem Ziel. Kein verbundener Weg führt näher heran.</string>
+    <string name="starts_away">Die Route beginnt %1$s vom Start entfernt. Kein verbundener Weg führt näher heran.</string>
     <string name="get_routing">Fehlende Routingdaten laden (%1$s)</string>
 
     <!-- Map catalogue -->

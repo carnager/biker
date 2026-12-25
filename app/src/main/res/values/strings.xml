@@ -283,6 +283,8 @@
     <string name="hint_start">Choose a start or press and hold the map.</string>
     <string name="hint_destination">Tap the destination or press and hold the map.</string>
     <string name="same_everywhere">All profiles take the same way here.</string>
+    <string name="ends_before">The route ends %1$s from the destination. No connected way leads closer.</string>
+    <string name="starts_away">The route begins %1$s from the start. No connected way leads closer.</string>
     <string name="get_routing">Download missing routing data (%1$s)</string>
 
     <!-- Map catalogue -->

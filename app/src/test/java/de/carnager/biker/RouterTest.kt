@@ -18,6 +18,21 @@ class RouterTest : RoutingFixture() {
         assertTrue(route.points.any { it.lon in 7.1452..7.1454 && it.lat in 51.2670..51.2672 })
     }
 
+    @Test fun pointsBesideIsolatedPathsStillGetARoute() {
+        // Witten: start beside unconnected paths. Bochum: destination in a closed area.
+        for((from,to) in listOf(Position(7.35258,51.44362) to Position(7.39277,51.38747),
+            Position(7.23434,51.47186) to Position(7.17753,51.47848))) for(noSteps in listOf(false,true)) {
+            val route=Router.plan(directory,from,to,prefs=Preferences(noSteps=noSteps))
+            assertTrue(route.points.first().distance(from)<100)
+            assertTrue(route.points.last().distance(to)<400)
+            assertEquals(route.points.last().distance(to)>=75,route.accessHint(from,to)!=null)
+        }
+        // A closure must never be jumped, and a missing area is no island.
+        val closed=Preferences(blocked=listOf(Position(7.30,51.40)))
+        assertThrows(IllegalStateException::class.java) {
+            Router.plan(directory,Position(7.35258,51.44362),Position(7.39277,51.38747),prefs=closed) }
+    }
+
     @Test fun forbiddenFootway() {
         val route = Router.plan(directory, Position(7.143585,51.269515), Position(7.142586,51.270332))
         // East around the block. The shorter western detour uses a one-way backwards.

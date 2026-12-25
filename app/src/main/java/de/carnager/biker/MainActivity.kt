@@ -1318,12 +1318,14 @@ class MainActivity : ComponentActivity() {
                         }
                         ActionPill(Symbol.Reset,str(R.string.start_over)) { change(null,null) }
                     }
+                    val access = trip?.accessHint(start ?: trip.points.first(),end ?: trip.points.last())
                     val hint = when {
                         error != null -> error.orEmpty()
                         busy -> str(R.string.profile_calculating,profile.title)
                         comparing -> str(R.string.comparing)
                         start == null -> str(R.string.hint_start)
                         end == null -> str(R.string.hint_destination)
+                        access!=null -> access
                         options.size==Profile.entries.size && options.values.all { it.points==trip?.points } ->
                             str(R.string.same_everywhere)
                         else -> null

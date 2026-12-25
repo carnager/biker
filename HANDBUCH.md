@@ -102,6 +102,8 @@ Auf den Fahrradknopf im Planer tippen, vor oder nach der Zielwahl. In der Profil
 
 Außer **Schnell** meiden alle Profile Straßen mit hoher Verkehrsschätzung, **Entspannt** am stärksten. Baulich getrennte Radwege sind davon ausgenommen, Radfahrstreifen zählen halb.
 
+Liegt ein Punkt an Wegen ohne Verbindung zum übrigen Netz, etwa auf einem Werksgelände, sucht Biker den nächsten verbundenen Weg. Beginnt oder endet die Route 75 m oder mehr vom gewählten Punkt entfernt, steht der Abstand im Planer.
+
 **Steile Anstiege**, **Kopfsteinpflaster und raue Wege** und **Hauptstraßen** lassen sich für alle Profile abwerten. **Hauptstraßen** erfasst auch andere Straßen mit hoher Verkehrsschätzung. Das sind Vorlieben und keine Sperren. Die App speichert die Einstellungen lokal und verwendet sie auch beim Neuberechnen während einer Fahrt. Gespeicherte Strecken nutzen ihr jeweiliges Profil mit den aktuellen Vorlieben.
 
 Unter **Persönliche Kartenpunkte** auf **+ Bevorzugen** oder **+ Meiden** tippen und lange auf die Karte drücken. Grüne Punkte nahe der Route werden als mögliche Zwischenpunkte in Streckenreihenfolge geprüft. Biker versucht bis zu fünf gleichzeitig und gegebenenfalls den nächstgelegenen allein. Die Variante darf höchstens 20 % länger sein und 30 % mehr Zeit beanspruchen. Rote Punkte erhöhen die Kosten im Umkreis von 45 Metern. Im selben Menü lassen sich Punkte entfernen.
