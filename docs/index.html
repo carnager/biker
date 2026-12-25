@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Biker – Offline bike navigation for Android</title>
+  <meta name="description" content="Plan quiet bike routes, compare them and ride with turn-by-turn directions. Biker calculates everything on your phone, without an account or a connection.">
+  <meta property="og:title" content="Biker – Offline bike navigation for Android">
+  <meta property="og:description" content="Quiet routes, round trips and spoken directions, calculated on your phone.">
+  <meta property="og:image" content="https://carnager.github.io/biker/preview.jpg">
+  <meta property="og:url" content="https://carnager.github.io/biker/">
+  <meta name="theme-color" content="#113d34">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="top">
+    <header>
+      <div class="brand"><img src="icon.png" width="40" height="40" alt="">Biker</div>
+      <a href="https://github.com/carnager/biker">GitHub</a>
+    </header>
+    <section class="hero" aria-labelledby="headline">
+      <div>
+        <h1 id="headline">Take the quiet way.</h1>
+        <p class="lead">Biker is bike navigation for Android that works without a connection. Download your area once. Routes, search and spoken directions then run on your phone.</p>
+        <div class="actions">
+          <a class="download" href="https://apps.mooned.de/biker/biker-2.2-arm64.apk">Download APK</a>
+          <a href="https://apps.mooned.de/">Get updates through F-Droid</a>
+        </div>
+        <p class="fine">Version 2.2, 11 MB, Android 8 or later. In English and German.</p>
+      </div>
+      <img class="phone" src="ride.webp" width="720" height="1600" alt="Biker during a ride: bear right in 207 metres, with the route drawn ahead of the rider on a street map">
+    </section>
+    <svg class="hills" viewBox="0 0 1440 150" preserveAspectRatio="none" aria-hidden="true"><path class="far" d="M0 100C240 20 420 40 640 90S1120 130 1440 30V150H0Z"/><path class="near" d="M0 130C300 70 520 110 760 122S1200 90 1440 100V150H0Z"/></svg>
+  </div>
+  <main>
+    <section class="row">
+      <div>
+        <h2>See what a route is like before you ride it</h2>
+        <p>Four profiles sit side by side with time, climb and the share of quiet ways. On the ride shown here, one extra minute raises the quiet share from 46 to 90 percent.</p>
+        <p>The line on the map shows where you ride with cars:</p>
+        <ul class="legend">
+          <li style="--c:#149e73">Cycle path or car-free</li>
+          <li style="--c:#7fbc3b">Quiet road</li>
+          <li style="--c:#f29f1f">Some traffic</li>
+          <li style="--c:#d93a35">Busy road</li>
+        </ul>
+        <p>Switch the colours to surface or gradient, drag the line onto another street, or tell Biker to avoid stairs, cobbles and steep climbs. City, road, gravel, cargo and e-bikes each get their own speeds and surfaces.</p>
+      </div>
+      <img class="phone" loading="lazy" src="compare.webp" width="720" height="1600" alt="A planned route coloured by traffic. Everyday takes 8 minutes and is 90 percent quiet, Fast takes 7 minutes and is 46 percent quiet">
+    </section>
+    <section class="row flip">
+      <div>
+        <h2>No destination? Ask for a round trip</h2>
+        <p>Pick a length from 5 to 100 km and a direction. Biker tries several loops, prefers quiet ways and avoids riding the same stretch twice. Don’t like it? Ask for another.</p>
+      </div>
+      <img class="phone" loading="lazy" src="round-trip.webp" width="720" height="1600" alt="A planned 25 kilometre round trip, 87 percent of it on quiet ways">
+    </section>
+    <section class="row">
+      <div>
+        <h2>Water, a pump, a bike shop</h2>
+        <p>Search downloaded maps for drinking water, repair stations, bike shops, cafés or campsites, and add one as a stop in the middle of a ride.</p>
+        <p>Road closed ahead? Press and hold the map, avoid that spot and carry on.</p>
+      </div>
+      <img class="phone" loading="lazy" src="pois.webp" width="720" height="1600" alt="Category picker with drinking water, repair station, bike shop and bike parking at the top">
+    </section>
+    <section class="private">
+      <h2>Your rides stay with you</h2>
+      <p>Biker has no account, no ads and no tracking. Places, history, recordings and GPX files are stored on your phone. It goes online to download maps and routing data, and those servers see which areas you request.</p>
+    </section>
+  </main>
+  <footer>
+    <span>Biker by <a href="https://github.com/carnager">carnager</a></span>
+    <a href="https://github.com/carnager/biker/blob/main/HANDBUCH.md">Manual (German)</a>
+    <a href="https://github.com/carnager/biker/issues">Report an issue</a>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, tiles from OpenFreeMap and © OpenMapTiles, routing by BRouter, place names from GeoNames (CC BY 4.0).</p>
+  </footer>
+</body>
+</html>

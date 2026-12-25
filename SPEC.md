@@ -1,6 +1,6 @@
 # Biker – Fahrradnavigation für den Alltag
 
-Stand 24.12.2026 · [Streckenvergleich](routing/results.md) für den Ersatzfall abgeschlossen. [Android-Prototyp](README.md) aus Phase 2 im Emulator getestet. Die Standorttests E und F bestehen. Für 0.3 sind die Fahrt auf echter Hardware und der Hörtest noch offen. Die persönliche Strecke bleibt offen.
+Stand 24.12.2026 · [Streckenvergleich](routing/results.md) für den Ersatzfall abgeschlossen. [Android-Prototyp](HANDBUCH.md) aus Phase 2 im Emulator getestet. Die Standorttests E und F bestehen. Für 0.3 sind die Fahrt auf echter Hardware und der Hörtest noch offen. Die persönliche Strecke bleibt offen.
 
 ## Ausgangspunkt
 
