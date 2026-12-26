@@ -452,6 +452,8 @@
     <string name="grade_down">Bergab</string>
     <string name="grade_flat">Flach</string>
     <string name="no_details">Für diese Strecke liegen keine Angaben vor.</string>
+    <string name="alternative">Alternative</string>
+    <string name="alternative_n">Alternative %1$s</string>
     <string name="like_profile">Weg wie %1$s</string>
     <string name="part_percent">%1$s %2$s Prozent</string>
     <string name="minutes">%1$s Min.</string>
@@ -520,7 +522,7 @@
     <string name="my_bike">Mein Rad</string>
     <string name="same_course">Gleicher Verlauf wie %1$s</string>
     <string name="route_pending">Berechnung …</string>
-    <string name="times_for">Zeiten für %1$s bei %2$s W, Sportlich bei %3$s W, angepasst an dein Tempo.</string>
+    <string name="times_for">Zeiten für %1$s bei %2$s W, angepasst an dein Tempo.</string>
     <string name="before_change">Werte vor Änderung der Vorlieben</string>
     <string name="avoid_always">Für alle Profile meiden</string>
     <string name="stairs_title">Treppen</string>

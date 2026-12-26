@@ -93,6 +93,8 @@ Für Installationen bis 1.4 bleibt das frühere Erweiterungsarchiv auf dem Serve
 
 Biker berechnet zuerst das gewählte Profil und zeigt die Strecke an, sobald sie bereit ist. Die übrigen Profile folgen im Hintergrund. Ein Tipp auf eine Profilkarte oder die orange Linie wechselt die Strecke. Eine Alternative erscheint nur bei einem spürbaren Vorteil. Alle Profile rechnen mit derselben Leistung. Ein Zeitunterschied kommt daher immer von der Strecke.
 
+Hinter den Profilen stehen bis zu zwei **Alternativen**: andere Wege mit demselben Profil. Biker zeigt sie nur, wenn sie überwiegend anders verlaufen als alle gezeigten Strecken, höchstens 25 % länger dauern und nicht deutlich mehr Verkehr haben. Bei Zwischenzielen und Rundtouren entfallen sie. Wer unterwegs von einer Alternative abweicht, bekommt eine neue Route nach dem gewählten Profil. **Merken** und **Bearbeiten** gibt es nur für die Hauptstrecke eines Profils.
+
 Auf den Fahrradknopf im Planer tippen, vor oder nach der Zielwahl. In der Profilauswahl zeigt Biker pro Strecke Distanz, geschätzte Zeit und Anstieg. Ein Profil antippen, um Höhenverlauf, Beläge sowie Radweg- und Hauptstraßenlänge anzusehen. **Übernehmen** zeigt die gewählte Strecke blau und eine abweichende Alternative orange.
 
 - **Alltag** bevorzugt Radwege, ausgewiesene Radverbindungen und Fahrradstraßen.

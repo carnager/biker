@@ -222,13 +222,18 @@ class MainActivity : ComponentActivity() {
         androidx.activity.compose.BackHandler(enabled=pickStop) { pickStop=false }
         var options by remember(start,end,preferences,stops) { mutableStateOf<Map<Profile,Route>>(emptyMap()) }
         var comparing by remember { mutableStateOf(false) }
-        val route = options[profile]
+        // Other ways per profile, calculated last.
+        var variants by remember(start,end,preferences,stops) { mutableStateOf<Map<Profile,List<Route>>>(emptyMap()) }
+        var variant by remember(start,end,preferences,stops,profile) { mutableStateOf<Route?>(null) }
+        val route = variant ?: options[profile]
         var previousChoice by remember(start,end,preferences,stops) { mutableStateOf<Profile?>(null) }
-        val other = remember(options,profile,comparing,previousChoice) {
-            if (comparing || route==null) null else
-                previousChoice?.takeIf { options[it]?.differsFrom(route)==true } ?: options.bestAlternative(profile)
+        val other = remember(options,profile,comparing,previousChoice,variants,variant) {
+            if (comparing || route==null) null
+            else if (variant!=null) Pick(profile)
+            else (previousChoice?.takeIf { options[it]?.differsFrom(route)==true } ?: options.bestAlternative(profile))?.let { Pick(it) }
+                ?: variants[profile]?.firstOrNull()?.let { Pick(profile,it) }
         }
-        val alternative = other?.let { options[it] }
+        val alternative = other?.let { it.variant ?: options[it.profile] }
         var colorBy by remember { mutableStateOf(RouteColors.TRAFFIC) }
         val strands = remember(route,colorBy) { route?.strands(colorBy).orEmpty() }
         val learning=remember { Learning(this) }
@@ -762,7 +767,7 @@ class MainActivity : ComponentActivity() {
                 batchOpen = false
                 downloading = false
                 readyMap?.let { reload(it) }
-                if(hidden) options=emptyMap()
+                if(hidden) { options=emptyMap(); variants=emptyMap(); variant=null }
                 if (route == null || hidden) retry++
             }
             RouteDownload(gaps, route == null && preview==null, towns, { finishBatch() }) { areas, progress ->
@@ -817,6 +822,16 @@ class MainActivity : ComponentActivity() {
             }
             busy=false
             comparing=false
+            val base=options[chosen]
+            if(base==null || via.isNotEmpty() || a==b || chosen in variants) return@LaunchedEffect
+            val found=mutableListOf<Route>()
+            for(index in 1..2) withContext(Dispatchers.IO) {
+                synchronized(Router) {
+                    ensureActive()
+                    Router.variant(dataDirectory(),a,b,chosen,preferences,index,base,options.values+found)
+                }
+            }?.let { found+=it }
+            variants=variants+(chosen to found)
         }
         val current = ride
         val edit=editor
@@ -848,9 +863,10 @@ class MainActivity : ComponentActivity() {
                 })
         }
         fun swapRoute() {
-            if(other!=null) {
-                previousChoice=profile
-                profile=other
+            when {
+                other==null -> {}
+                other.profile==profile -> variant=other.variant
+                else -> { previousChoice=profile; profile=other.profile }
             }
         }
         DisposableEffect(map,alternative,route,current!=null,edit,checking,preview,mark,pickStop,pin,other,profile) {
@@ -880,7 +896,8 @@ class MainActivity : ComponentActivity() {
             if (current==null && map!=null) preview?.let { tour -> fitPoints(map,tour.points) }
         }
         // Reloading the style after a download must preserve the user's viewport.
-        var framed by remember(start,end,route,alternative,preview,current!=null,checking) { mutableStateOf(false) }
+        // Variants arrive late. Do not move the map under the user's finger.
+        var framed by remember(start,end,route,alternative.takeIf { other?.variant==null },preview,current!=null,checking) { mutableStateOf(false) }
         LaunchedEffect(map, loadedStyle, preferences, stops, preview, pin, current?.visited, current?.preferences, displayed, strands, alternative, start, end, current != null, checking, edit, edit?.first, selected, edit?.details) {
             if (map == null) return@LaunchedEffect
             val features = mutableListOf<Feature>()
@@ -1259,8 +1276,8 @@ class MainActivity : ComponentActivity() {
                         return@Column
                     }
                     if(trip!=null) {
-                        ProfileCards(profile,options,comparing) { choice ->
-                            if(choice!=profile) { previousChoice=profile; profile=choice }
+                        ProfileCards(profile,options,comparing,variants[profile].orEmpty(),variant) { pick ->
+                            if(pick.profile!=profile) { previousChoice=profile; profile=pick.profile } else variant=pick.variant
                         }
                         RouteBar(trip,strands,colorBy) { colorBy=it }
                         ProfileButton(profile,preferences.bike,trip) { showProfile=true }
@@ -1305,11 +1322,13 @@ class MainActivity : ComponentActivity() {
                             ActionPill(if(slot==Shortcut.HOME) Symbol.Home else Symbol.Work,slot.title,slot in library.shortcuts) { shortcut(slot) }
                         }
                         if (trip != null && start != null && end != null) {
+                            // Both keep only the ends and the profile, which leads back to the main route.
+                            val own=variant==null
                             val journey = Journey(Place(start!!, startLabel.orEmpty()), Place(end!!, endLabel.orEmpty()), profile,stops)
                             val saved = library.routes.any { it.sameAs(journey) }
-                            ActionPill(if(saved) Symbol.Check else Symbol.Bookmark,if(saved) str(R.string.remembered) else str(R.string.remember),saved) { library.toggleRoute(journey) }
+                            if(own) ActionPill(if(saved) Symbol.Check else Symbol.Bookmark,if(saved) str(R.string.remembered) else str(R.string.remember),saved) { library.toggleRoute(journey) }
                             if(map!=null) {
-                                ActionPill(Symbol.Edit,str(R.string.edit)) { if(!downloading) editor=Editor(trip) }
+                                if(own) ActionPill(Symbol.Edit,str(R.string.edit)) { if(!downloading) editor=Editor(trip) }
                                 ActionPill(Symbol.Fit,str(R.string.overview)) { fit(map,trip,alternative) }
                             }
                             ActionPill(Symbol.Play,str(R.string.simulate)) {
@@ -1326,7 +1345,8 @@ class MainActivity : ComponentActivity() {
                         start == null -> str(R.string.hint_start)
                         end == null -> str(R.string.hint_destination)
                         access!=null -> access
-                        options.size==Profile.entries.size && options.values.all { it.points==trip?.points } ->
+                        options.size==Profile.entries.size && other==null &&
+                            options.values.all { it.points==trip?.points } ->
                             str(R.string.same_everywhere)
                         else -> null
                     }
@@ -1336,7 +1356,9 @@ class MainActivity : ComponentActivity() {
                             Text(str(R.string.get_routing,gaps.size))
                         }
                     } else if(hint==null && other!=null && trip!=null && alternative!=null) {
-                        Text("${other.title}: ${alternative.changesFrom(trip)}",fontSize=13.sp,lineHeight=18.sp,
+                        val ways=variants[profile].orEmpty()
+                        val title=other.variant?.let { variantTitle(ways.indexOf(it),ways.size) } ?: other.profile.title
+                        Text("$title: ${alternative.changesFrom(trip)}",fontSize=13.sp,lineHeight=18.sp,
                             color=bikerColors.onSurfaceVariant)
                     } else if(hint!=null) Text(hint,fontSize=13.sp,lineHeight=18.sp,
                         color=if(error!=null) bikerColors.error else bikerColors.onSurfaceVariant)

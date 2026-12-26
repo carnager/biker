@@ -103,29 +103,38 @@ internal fun RouteBar(route:Route,strands:List<Strand>,mode:RouteColors,choose:(
 }
 
 // All profiles next to each other, so choosing does not need another screen.
+// Other ways with the chosen profile follow at the end.
 @Composable
-internal fun ProfileCards(profile:Profile,options:Map<Profile,Route>,comparing:Boolean,choose:(Profile)->Unit) {
+internal fun ProfileCards(profile:Profile,options:Map<Profile,Route>,comparing:Boolean,variants:List<Route>,variant:Route?,choose:(Pick)->Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(IntrinsicSize.Max).padding(vertical=2.dp),
         horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         for(choice in Profile.entries) {
             val route=options[choice]
-            val selected=choice==profile
             val twin=route?.let { r -> Profile.entries.takeWhile { it!=choice }.firstOrNull { options[it]?.points==r.points } }
-            Surface(onClick={choose(choice)},shape=RoundedCornerShape(16.dp),modifier=Modifier.width(132.dp).fillMaxHeight(),
-                color=if(selected) bikerColors.secondaryContainer else bikerColors.surfaceContainerLow,
-                contentColor=bikerColors.onSurface,
-                border=if(selected) BorderStroke(2.dp,bikerColors.primary) else null) {
-                Column(Modifier.padding(horizontal=11.dp,vertical=8.dp)) {
-                    Text(choice.title,fontSize=13.sp,fontWeight=FontWeight.SemiBold,color=bikerColors.primary,maxLines=1)
-                    if(route!=null) {
-                        Text(route.minutes.let { if(it<60) str(R.string.minutes,it) else str(R.string.hours,String.format(Lang.locale,"%d:%02d",it/60,it%60)) },fontSize=17.sp,fontWeight=FontWeight.Bold,maxLines=1)
-                        Text(listOfNotNull(routeLength(route.meters),route.terrain?.climb?.let { "↑ $it m" }).joinToString(" · "),
-                            fontSize=13.sp,maxLines=1)
-                        Text(if(twin!=null) str(R.string.like_profile,twin.title) else route.calmShare?.let { str(R.string.quiet_share,it) }.orEmpty(),
-                            fontSize=13.sp,maxLines=1,color=bikerColors.onSurfaceVariant)
-                    } else Text(if(comparing) str(R.string.calculating) else "–",fontSize=13.sp)
-                }
-            }
+            RouteCard(choice.title,route,choice==profile && variant==null,comparing,
+                twin?.let { str(R.string.like_profile,it.title) }) { choose(Pick(choice)) }
+        }
+        variants.forEachIndexed { i,route ->
+            RouteCard(variantTitle(i,variants.size),route,route===variant,false,null) { choose(Pick(profile,route)) }
+        }
+    }
+}
+
+@Composable
+private fun RouteCard(title:String,route:Route?,selected:Boolean,comparing:Boolean,note:String?,choose:()->Unit) {
+    Surface(onClick=choose,shape=RoundedCornerShape(16.dp),modifier=Modifier.width(132.dp).fillMaxHeight(),
+        color=if(selected) bikerColors.secondaryContainer else bikerColors.surfaceContainerLow,
+        contentColor=bikerColors.onSurface,
+        border=if(selected) BorderStroke(2.dp,bikerColors.primary) else null) {
+        Column(Modifier.padding(horizontal=11.dp,vertical=8.dp)) {
+            Text(title,fontSize=13.sp,fontWeight=FontWeight.SemiBold,color=bikerColors.primary,maxLines=1)
+            if(route!=null) {
+                Text(route.minutes.let { if(it<60) str(R.string.minutes,it) else str(R.string.hours,String.format(Lang.locale,"%d:%02d",it/60,it%60)) },fontSize=17.sp,fontWeight=FontWeight.Bold,maxLines=1)
+                Text(listOfNotNull(routeLength(route.meters),route.terrain?.climb?.let { "↑ $it m" }).joinToString(" · "),
+                    fontSize=13.sp,maxLines=1)
+                Text(note ?: route.calmShare?.let { str(R.string.quiet_share,it) }.orEmpty(),
+                    fontSize=13.sp,maxLines=1,color=bikerColors.onSurfaceVariant)
+            } else Text(if(comparing) str(R.string.calculating) else "–",fontSize=13.sp)
         }
     }
 }

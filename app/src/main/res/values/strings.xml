@@ -452,6 +452,8 @@
     <string name="grade_down">Downhill</string>
     <string name="grade_flat">Flat</string>
     <string name="no_details">There are no details for this route.</string>
+    <string name="alternative">Alternative</string>
+    <string name="alternative_n">Alternative %1$s</string>
     <string name="like_profile">Same way as %1$s</string>
     <string name="part_percent">%1$s %2$s percent</string>
     <string name="minutes">%1$s min</string>
@@ -520,7 +522,7 @@
     <string name="my_bike">My bike</string>
     <string name="same_course">Same course as %1$s</string>
     <string name="route_pending">Calculating …</string>
-    <string name="times_for">Times for %1$s at %2$s W, Sporty at %3$s W, adjusted to your pace.</string>
+    <string name="times_for">Times for %1$s at %2$s W, adjusted to your pace.</string>
     <string name="before_change">Values from before you changed your preferences</string>
     <string name="avoid_always">Avoid with every profile</string>
     <string name="stairs_title">Stairs</string>

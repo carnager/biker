@@ -43,6 +43,38 @@ class RouteChoiceTest : RoutingFixture() {
         assertFalse(text.contains("Anstieg"))
         assertTrue(text.contains("69 % Radwege"))
     }
+    @Test fun variantsAreReallyDifferentAndWorthRiding() {
+        val dir=File("generated/assets")
+        var offered=0
+        for((from,to) in listOf(Position(7.18815,51.25175) to Position(7.09857,51.25639),
+            Position(7.13354,51.28394) to Position(7.13166,51.25088),a to b)) {
+            val base=Router.plan(dir,from,to)
+            val known=mutableListOf(base)
+            for(i in 1..2) Router.variant(dir,from,to,Profile.EVERYDAY,Preferences(),i,base,known)?.let { way ->
+                assertTrue(known.all { way.sharedWith(it)<.6 })
+                assertTrue(way.seconds<=base.seconds*1.25 && way.turns.none { it.arrow=="↶" })
+                known+=way
+                offered++
+            }
+            // The search for another way must not leak into the next calculation.
+            assertEquals(base,Router.plan(dir,from,to))
+        }
+        assertTrue("$offered",offered>=2)
+    }
+
+    @Test fun poorVariantsAreNotOffered() {
+        val base=sample(1,1200,0,1800,20)
+        // sample() moves the middle of the line by about 110 m per step.
+        val other=sample(9,1300,0,1800,20)
+        assertTrue(other.worthOffering(base,listOf(base)))
+        assertFalse(base.copy(seconds=1190).worthOffering(base,listOf(base)))
+        assertFalse(other.copy(seconds=1600).worthOffering(base,listOf(base)))
+        assertFalse(other.copy(meters=6000).worthOffering(base,listOf(base)))
+        assertFalse(other.copy(turns=listOf(Turn(1,"↶","@u_turn"))).worthOffering(base,listOf(base)))
+        assertFalse(other.copy(terrain=other.terrain!!.copy(stairs=1)).worthOffering(base,listOf(base)))
+        assertFalse(other.copy(terrain=other.terrain.copy(comfort=listOf(Comfort.BUSY,Comfort.QUIET))).worthOffering(base,listOf(base)))
+    }
+
     @Test fun profilesNeverChangeTheRidersPower() {
         val dir=File("generated/assets")
         var shared=0

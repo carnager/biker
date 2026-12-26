@@ -82,6 +82,15 @@ object Router {
             faster(everyday,candidate(directory,start,end,profile,prefs,stops))
         else plan(directory,start,end,profile,prefs,stops)
 
+    // Other ways with the same profile, unlike every route in [known]. Stops and round
+    // trips already fix the course, so there is nothing to vary.
+    internal fun variant(directory:File, start:Position, end:Position, profile:Profile, prefs:Preferences,
+                         index:Int, base:Route, known:Collection<Route>):Route? {
+        val found=try { calculate(directory,start,end,profile.name.lowercase()+".brf",prefs,alternative=index) }
+            catch(_:IllegalStateException) { return null }
+        return found.takeIf { it.worthOffering(base,known) }
+    }
+
     private fun faster(a: Route, b: Route) =
         if (b.seconds < a.seconds || b.seconds == a.seconds && b.meters < a.meters) b else a
 
@@ -156,16 +165,17 @@ object Router {
     // Prefer a route without stairs. Accept them only where nothing else connects.
     internal fun calculate(directory: File, start: Position, end: Position, file: String,
                            prefs: Preferences = Preferences(), via: List<Position> = emptyList(),
-                           stops: List<Place> = emptyList(), baseline: Route? = null, course: Double? = null, behind: Position? = null): Route {
+                           stops: List<Place> = emptyList(), baseline: Route? = null, course: Double? = null, behind: Position? = null,
+                           alternative: Int = 0): Route {
         fun run(steps:Boolean,patient:Boolean=false)=
-            calculate(directory,start,end,file,prefs,via,stops,baseline,course,behind,steps,patient)
+            calculate(directory,start,end,file,prefs,via,stops,baseline,course,behind,steps,patient,alternative)
         val avoid=prefs.noSteps || prefs.bike.carriesNothing
         return try {
             if(!avoid) run(true) else try { run(false) } catch(_:IllegalStateException) { run(true) }
         } catch(e:Stranded) {
             // Last resort: connect the nearest way that leads anywhere. Not with a closure,
             // as the route could then begin on its far side. Optional points are just dropped.
-            if(prefs.blocked.isNotEmpty() || via.isNotEmpty() || behind!=null) throw e
+            if(prefs.blocked.isNotEmpty() || via.isNotEmpty() || behind!=null || alternative>0) throw e
             if(!avoid) run(true,true) else try { run(false,true) } catch(_:IllegalStateException) { run(true,true) }
         }
     }
@@ -173,7 +183,7 @@ object Router {
     @Synchronized
     private fun calculate(directory: File, start: Position, end: Position, file: String,
                            prefs: Preferences, via: List<Position>, stops: List<Place>, baseline: Route?,
-                           course: Double?, behind: Position?, steps: Boolean, patient: Boolean): Route {
+                           course: Double?, behind: Position?, steps: Boolean, patient: Boolean, alternative: Int): Route {
         val roads=Coverage.current.roads
         require(Square.at(start) in roads && Square.at(end) in roads &&
             stops.all { Square.at(it.position) in roads } && (start != end || stops.isNotEmpty()))
@@ -208,6 +218,7 @@ object Router {
                 forceUseStartDirection = true
             }
             memoryclass = 64
+            if (alternative>0) setAlternativeIdx(alternative)
             turnInstructionMode = 3
         }
         val points = mutableListOf(start.waypoint("from"))

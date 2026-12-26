@@ -126,7 +126,7 @@ internal fun RoutingPanel(profile: Profile, preferences: Preferences, options: M
                             }
                         }
                     }
-                    if (options.isNotEmpty()) Text(str(R.string.times_for,preferences.bike.title,preferences.bike.power,(preferences.bike.power*1.65).roundToInt()),
+                    if (options.isNotEmpty()) Text(str(R.string.times_for,preferences.bike.title,preferences.bike.power),
                         style=MaterialTheme.typography.bodySmall)
                     if (draft!=preferences && options.isNotEmpty()) Text(str(R.string.before_change),color=pine)
                     options[selected]?.let { TerrainView(it) }

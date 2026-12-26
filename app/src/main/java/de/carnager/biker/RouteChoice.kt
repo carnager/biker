@@ -11,6 +11,27 @@ internal val Route.calmShare get() = terrain?.takeIf { it.comfort.isNotEmpty() }
 }
 internal val Route.cycleShare get() = terrain?.let { (100.0*it.cycleMeters/meters.coerceAtLeast(1)).roundToInt() }
 
+// A route on the map: a profile's own or another way with the same profile.
+internal data class Pick(val profile:Profile,val variant:Route?=null)
+
+internal fun variantTitle(index:Int,count:Int)=if(count<2) str(R.string.alternative) else str(R.string.alternative_n,index+1)
+
+internal val Route.busyMeters get() = terrain?.comfort?.withIndex()?.filter { it.value==Comfort.BUSY }
+    ?.sumOf { (i,_) -> points[i].distance(points[i+1]) } ?: 0.0
+
+// Share of this route that runs along the other one. A path beside the road is the same way.
+internal fun Route.sharedWith(other:Route):Double {
+    val path=PathMeasure(other.points)
+    val samples=PathMeasure(points).samples(50.0,250)
+    return samples.count { path.nearest(it).gap<35 }.toDouble()/samples.size
+}
+
+// The engine only promises another way. Offer it if someone could sensibly prefer it.
+internal fun Route.worthOffering(base:Route,known:Collection<Route>)=
+    seconds<=base.seconds*1.25 && meters<=base.meters*1.25 && turns.none { it.arrow=="↶" } &&
+        busyMeters<=base.busyMeters+meters*.1 && (terrain?.stairs ?: 0)<=(base.terrain?.stairs ?: 0) &&
+        known.all { sharedWith(it)<.6 }
+
 // The route begins and ends on a road. Say so when that is far from the chosen point.
 internal fun Route.accessHint(start:Position,end:Position):String? {
     fun text(id:Int,gap:Double)=if(gap<75) null else str(id,routeLength((gap/10).roundToInt()*10))
