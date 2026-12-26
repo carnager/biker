@@ -71,6 +71,10 @@ internal object TileAddresses {
                 }
             }
         }
+        // Corner houses and those set back often belong to another street close by.
+        fun others(x: Int, y: Int, except: String?) = grid[x/cell to y/cell].orEmpty().asSequence().filter { it.name!=except }
+            .map { it.name to it.distance(x,y) }.filter { it.second <= 80*unitsPerMeter }
+            .sortedBy { it.second }.map { it.first }.distinct().take(3)
         fun nearest(x: Int, y: Int, meters: Double): String? {
             val candidates = grid[x/cell to y/cell].orEmpty()
             val s = candidates.minByOrNull { it.distance(x,y) } ?: return null
@@ -111,7 +115,9 @@ internal object TileAddresses {
             if (number.isEmpty()) continue
             f.draw { x,y,_,_,_ ->
                 if (x in 0 until extent && y in 0 until extent) {
-                    nearest(x,y,45.0)?.let { emit(it,number,position(x,y)) }
+                    val own = nearest(x,y,45.0)
+                    if (own!=null) emit(own,number,position(x,y))
+                    for (name in others(x,y,own)) emit(name,"$NEARBY$number",position(x,y))
                 }
             }
         }
@@ -146,14 +152,18 @@ internal object TileAddresses {
         val temp = File.createTempFile("index",".tmp",dir)
         try {
             temp.bufferedWriter().use { out ->
+                // Keep the houses of a street together, so that they can be read at once.
+                val streets = LinkedHashMap<String,StringBuilder>()
                 for (i in tile.x*8 until tile.x*8+8) for (j in tile.y*8 until tile.y*8+8) {
                     decode(File(dir,"14-$i-$j.pbf").readBytes(),i,j,poi={ name,category,p ->
                         out.appendLine(poiRow(name,category,p))
                     }) { street,number,p ->
                         if ('\t' !in street && '\n' !in street && '\t' !in number && '\n' !in number)
-                            out.appendLine("$street\t$number\t${(p.lon*1e6).roundToInt()}\t${(p.lat*1e6).roundToInt()}")
+                            streets.getOrPut(street) { StringBuilder() }
+                                .append("$street\t$number\t${(p.lon*1e6).roundToInt()}\t${(p.lat*1e6).roundToInt()}\n")
                     }
                 }
+                for (rows in streets.values) out.append(rows)
             }
             check(temp.renameTo(file))
             File(dir,"${tile.id}.streets").delete()

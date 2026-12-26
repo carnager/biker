@@ -66,9 +66,9 @@ class TileStore(private val root: File) {
     init {
         // Search indexes are derived data. Rebuild them once when their content changes.
         val version = File(files,"index-version")
-        if (files.isDirectory && runCatching { version.readText() }.getOrNull()!="4") {
+        if (files.isDirectory && runCatching { version.readText() }.getOrNull()!="5") {
             files.listFiles().orEmpty().filter { it.extension in listOf("points","search-v3") }.forEach { it.delete() }
-            version.writeText("4")
+            version.writeText("5")
         }
     }
     private fun marker(tile: Tile) = File(files, "${tile.id}.ready")
@@ -95,7 +95,7 @@ class TileStore(private val root: File) {
     private class Budget { val left = java.util.concurrent.atomic.AtomicInteger(49_000_000) }
 
     private suspend fun download(tile: Tile, budget: Budget, progress: (String) -> Unit) {
-        if (files.mkdirs()) File(files,"index-version").writeText("4")
+        if (files.mkdirs()) File(files,"index-version").writeText("5")
         fun fetch(url: String, emptyAllowed: Boolean = false): ByteArray {
             val http = connection(url)
             try {

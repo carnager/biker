@@ -54,6 +54,8 @@ fun AddressSearch(field: Field, initial: String, index: Lazy<Addresses>, towns: 
     var results by remember { mutableStateOf<List<Address>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var cities by remember { mutableStateOf<List<Town>>(emptyList()) }
+    // Load the streets while the rider is still typing.
+    LaunchedEffect(index) { withContext(Dispatchers.IO) { runCatching { index.value.maps?.prepare { coroutineContext.ensureActive() } } } }
     LaunchedEffect(input, category, towns, index) {
         results = null
         failed = false

@@ -29,7 +29,8 @@ internal class MapIndexes(private val dir:File, private val towns:Towns?, tiles:
         return listOfNotNull(quarter?.takeIf { it!=town },town.ifBlank { null }).joinToString(", ")
     }
     // A long holiday itinerary can have hundreds of installed tiles. Retain
-    // recently used tiles only, with separate budgets for streets and POIs.
+    // recently used tiles only. Each search visits all tiles, so a small limit
+    // would load every one of them again for each typed letter.
     private val poiCache=LinkedHashMap<Tile,PoiIndex>(16,.75f,true)
     private val streets=LinkedHashMap<Tile,StreetIndex>(8,.75f,true)
 
@@ -62,18 +63,18 @@ internal class MapIndexes(private val dir:File, private val towns:Towns?, tiles:
         }
         file.forEachLine { index.add(it) }
         poiCache[tile]=index
-        if(poiCache.size>16) poiCache.remove(poiCache.keys.first())
+        if(poiCache.size>60) poiCache.remove(poiCache.keys.first())
         return index
     }
 
-    // Build the files that the first search would otherwise have to wait for.
-    fun prepare() { for(tile in labels.keys) { street(tile); pois(tile) } }
+    // Do the work that the first search would otherwise have to wait for.
+    fun prepare(checkActive:()->Unit={}) { for(tile in labels.keys) { checkActive(); street(tile); pois(tile) } }
 
     @Synchronized fun street(tile:Tile):StreetIndex {
         streets[tile]?.let { return it }
         val index=StreetIndex(labels.getValue(tile),TileAddresses.index(dir,tile),readPois=false)
         streets[tile]=index
-        if(streets.size>9) streets.remove(streets.keys.first())
+        if(streets.size>200) streets.remove(streets.keys.first())
         return index
     }
 
